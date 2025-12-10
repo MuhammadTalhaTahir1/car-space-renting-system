@@ -1,4 +1,4 @@
-import { ObjectId, WithId } from 'mongodb';
+import { Filter, ObjectId, WithId } from 'mongodb';
 
 import { getDb } from '@/lib/db';
 
@@ -43,6 +43,17 @@ export interface Space {
 }
 
 const COLLECTION = 'spaces';
+
+export type PublicSpaceFilters = {
+  city?: string;
+  state?: string;
+  minHourlyRate?: number;
+  maxHourlyRate?: number;
+  availabilityType?: AvailabilityType;
+  day?: string;
+  startTime?: string;
+  endTime?: string;
+};
 
 export async function ensureSpaceIndexes(): Promise<void> {
   const db = await getDb();
@@ -90,11 +101,50 @@ export async function listSpacesByStatus(status: SpaceStatus): Promise<WithId<Sp
   return db.collection<Space>(COLLECTION).find({ status }).sort({ createdAt: 1 }).toArray();
 }
 
-export async function listPublicSpaces(): Promise<WithId<Space>[]> {
+export async function listPublicSpaces(filters: PublicSpaceFilters = {}): Promise<WithId<Space>[]> {
   const db = await getDb();
+  const query: Filter<Space> = {
+    status: 'approved',
+    isActive: true,
+  };
+
+  if (filters.city) {
+    query.city = { $regex: new RegExp(filters.city, 'i') };
+  }
+
+  if (filters.state) {
+    query.state = { $regex: new RegExp(filters.state, 'i') };
+  }
+
+  if (filters.minHourlyRate !== undefined || filters.maxHourlyRate !== undefined) {
+    const priceFilter: Record<string, number> = {};
+    if (filters.minHourlyRate !== undefined) {
+      priceFilter.$gte = filters.minHourlyRate;
+    }
+    if (filters.maxHourlyRate !== undefined) {
+      priceFilter.$lte = filters.maxHourlyRate;
+    }
+    query.hourlyRate = priceFilter as Filter<Space>['hourlyRate'];
+  }
+
+  if (filters.availabilityType) {
+    query.availabilityType = filters.availabilityType;
+  }
+
+  if (filters.day && filters.startTime && filters.endTime) {
+    query.availabilityType = 'custom';
+    query.customAvailability = {
+      $elemMatch: {
+        day: filters.day,
+        startTime: { $lte: filters.startTime },
+        endTime: { $gte: filters.endTime },
+      },
+    };
+  }
+
   return db
     .collection<Space>(COLLECTION)
-    .find({ status: 'approved', isActive: true })
+    .find(query)
     .sort({ createdAt: -1 })
     .limit(50)
     .toArray();

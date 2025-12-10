@@ -94,3 +94,23 @@ When providers choose the `custom` availability type, each entry must look like:
 - Each day can be defined at most once.
 
 The API rejects payloads that don’t meet these rules, and the provider form surfaces inline validation errors before submission.
+
+## Guest Space Search Filters
+
+`GET /api/spaces/public` now accepts optional query parameters so the consumer browse page can filter results:
+
+| Param | Description |
+| --- | --- |
+| `city` | Case-insensitive match on the listing city |
+| `state` | Case-insensitive state/region match |
+| `minPrice` / `maxPrice` | Hourly-rate bounds (numbers) |
+| `availabilityType` | One of `24_7`, `business_hours`, `custom` |
+| `day`, `startTime`, `endTime` | When `availabilityType=custom`, narrows to schedules covering the specified weekday and time window (`HH:MM`) |
+
+Example:
+
+```
+/api/spaces/public?city=Sydney&minPrice=5&maxPrice=20&availabilityType=custom&day=Friday&startTime=08:00&endTime=10:00
+```
+
+The `/spaces` UI exposes these filters via the “Apply filters” form and keeps them in the URL so searches are shareable.

@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import AvailableSpacesSection from '@/components/home/AvailableSpacesSection';
 import { useCurrentUser } from '@/features/auth/hooks';
 import { useAuthStore } from '@/stores/authStore';
@@ -12,6 +14,8 @@ export default function Home() {
   const { isAuthenticated, user } = useAuthStore();
   const isProvider = user?.role === 'provider';
   const isAdmin = user?.role === 'admin';
+  const router = useRouter();
+  const [cityQuery, setCityQuery] = useState('');
 
   return (
     <div className="min-h-screen">
@@ -34,6 +38,38 @@ export default function Home() {
             <p className="text-lg sm:text-xl text-white/90 mb-8 max-w-2xl mx-auto leading-relaxed">
               Discover convenient and affordable parking spaces across the city. Book instantly and park with confidence.
             </p>
+
+            <div className="max-w-2xl mx-auto mb-8">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const query = cityQuery.trim();
+                  router.push(query ? `/spaces?city=${encodeURIComponent(query)}` : '/spaces');
+                }}
+                className="flex flex-col sm:flex-row gap-3 items-stretch"
+              >
+                <input
+                  type="text"
+                  placeholder="Search by city..."
+                  value={cityQuery}
+                  onChange={(e) => setCityQuery(e.target.value)}
+                  className="flex-1 px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                />
+                <div className="flex gap-3">
+                  <Button type="submit" size="lg">
+                    Search
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => router.push('/spaces')}
+                  >
+                    Filters
+                  </Button>
+                </div>
+              </form>
+            </div>
             {!isAuthenticated && (
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                 <Link href="/register">

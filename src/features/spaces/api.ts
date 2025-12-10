@@ -43,8 +43,37 @@ type PublicSpaceResponse = {
   space: PublicSpaceDetail;
 };
 
-export function fetchPublicSpaces() {
-  return apiFetch<PublicSpacesResponse>('/api/spaces/public');
+export type PublicSpacesQueryParams = {
+  city?: string;
+  state?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  availabilityType?: '24_7' | 'custom' | 'business_hours';
+  day?: string;
+  startTime?: string;
+  endTime?: string;
+};
+
+function buildQueryString(params?: PublicSpacesQueryParams) {
+  if (!params) return '';
+  const searchParams = new URLSearchParams();
+
+  if (params.city) searchParams.set('city', params.city);
+  if (params.state) searchParams.set('state', params.state);
+  if (params.minPrice !== undefined) searchParams.set('minPrice', String(params.minPrice));
+  if (params.maxPrice !== undefined) searchParams.set('maxPrice', String(params.maxPrice));
+  if (params.availabilityType) searchParams.set('availabilityType', params.availabilityType);
+  if (params.day) searchParams.set('day', params.day);
+  if (params.startTime) searchParams.set('startTime', params.startTime);
+  if (params.endTime) searchParams.set('endTime', params.endTime);
+
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
+}
+
+export function fetchPublicSpaces(params?: PublicSpacesQueryParams) {
+  const query = buildQueryString(params);
+  return apiFetch<PublicSpacesResponse>(`/api/spaces/public${query}`);
 }
 
 export function fetchPublicSpace(spaceId: string) {

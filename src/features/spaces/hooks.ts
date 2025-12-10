@@ -2,16 +2,22 @@
 
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchPublicSpace, fetchPublicSpaces, PublicSpace, PublicSpaceDetail } from './api';
+import {
+  fetchPublicSpace,
+  fetchPublicSpaces,
+  PublicSpace,
+  PublicSpaceDetail,
+  PublicSpacesQueryParams,
+} from './api';
 
 const PUBLIC_SPACES_QUERY_KEY = ['public-spaces'];
 const publicSpaceKey = (spaceId: string) => ['public-space', spaceId];
 
-export function usePublicSpaces() {
+export function usePublicSpaces(filters?: PublicSpacesQueryParams) {
   return useQuery<PublicSpace[]>({
-    queryKey: PUBLIC_SPACES_QUERY_KEY,
+    queryKey: [...PUBLIC_SPACES_QUERY_KEY, filters ?? {}],
     queryFn: async () => {
-      const response = await fetchPublicSpaces();
+      const response = await fetchPublicSpaces(filters);
       return response.spaces;
     },
     staleTime: 1000 * 60, // 1 minute cache for guests
