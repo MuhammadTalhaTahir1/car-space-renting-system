@@ -12,6 +12,12 @@ import { useProviderProfile, useCreateProviderSpace } from '@/features/provider/
 import { ProviderPendingNotice } from '@/components/ProviderPendingNotice';
 import { useLogout } from '@/features/auth/hooks';
 import SpaceImageUploader from '@/components/provider/SpaceImageUploader';
+import CustomAvailabilityEditor from '@/components/provider/CustomAvailabilityEditor';
+import {
+  CustomAvailabilityEntry,
+  sanitizeCustomAvailability,
+  validateCustomAvailability,
+} from '@/lib/validation/customAvailability';
 
 const amenityOptions = [
   'Covered',
@@ -25,10 +31,10 @@ const amenityOptions = [
 const availabilityOptions = [
   { value: '24/7', label: '24/7 Available' },
   { value: 'business', label: 'Business Hours Only' },
-  { value: 'weekdays', label: 'Weekdays Only' },
-  { value: 'weekends', label: 'Weekends Only' },
   { value: 'custom', label: 'Custom Hours' },
 ] as const;
+
+const currencyOptions = ['AUD', 'USD', 'NZD', 'EUR'] as const;
 
 type AvailabilityOption = (typeof availabilityOptions)[number]['value'];
 
@@ -39,10 +45,13 @@ type NewSpaceFormState = {
   state: string;
   zipCode: string;
   price: string;
+  dailyPrice: string;
+  currency: string;
   description: string;
   capacity: string;
   amenities: string[];
   availability: AvailabilityOption;
+  customAvailability: CustomAvailabilityEntry[];
   images: string[];
 };
 
@@ -65,10 +74,13 @@ export default function NewSpacePage() {
     state: '',
     zipCode: '',
     price: '',
+    dailyPrice: '',
+    currency: 'AUD',
     description: '',
     capacity: '1',
     amenities: [],
     availability: '24/7',
+    customAvailability: [],
     images: [],
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -101,11 +113,40 @@ export default function NewSpacePage() {
     if (!formData.city.trim()) newErrors.city = 'City is required';
     if (!formData.price.trim()) {
       newErrors.price = 'Hourly price is required';
-    } else if (Number.isNaN(Number(formData.price))) {
-      newErrors.price = 'Hourly price must be a number';
+    } else {
+      const hourlyRate = Number(formData.price);
+      if (Number.isNaN(hourlyRate) || hourlyRate <= 0) {
+        newErrors.price = 'Hourly price must be greater than zero';
+      }
     }
+
+    if (formData.dailyPrice.trim()) {
+      const dailyRate = Number(formData.dailyPrice);
+      if (Number.isNaN(dailyRate) || dailyRate <= 0) {
+        newErrors.dailyPrice = 'Daily rate must be greater than zero';
+      }
+    }
+
+    if (formData.capacity.trim()) {
+      const capacity = Number(formData.capacity);
+      if (Number.isNaN(capacity) || capacity <= 0) {
+        newErrors.capacity = 'Capacity must be at least 1 vehicle';
+      }
+    }
+
     if (!formData.description.trim()) newErrors.description = 'Description is required';
     if (formData.images.length < 2) newErrors.images = 'Please upload at least two photos of your space';
+
+    let customAvailabilityPayload: CustomAvailabilityEntry[] | undefined;
+    if (formData.availability === 'custom') {
+      const sanitized = sanitizeCustomAvailability(formData.customAvailability);
+      const customError = validateCustomAvailability(sanitized);
+      if (customError) {
+        newErrors.customAvailability = customError;
+      } else {
+        customAvailabilityPayload = sanitized;
+      }
+    }
 
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) {
@@ -122,11 +163,12 @@ export default function NewSpacePage() {
         zipCode: formData.zipCode.trim() || undefined,
         description: formData.description.trim(),
         hourlyRate: Number(formData.price),
+        dailyRate: formData.dailyPrice ? Number(formData.dailyPrice) : undefined,
+        currency: formData.currency,
         capacity: formData.capacity ? Number(formData.capacity) : undefined,
         amenities: formData.amenities,
         availabilityType: mapAvailability(formData.availability),
-        // Future: capture custom hours (for now rely on availabilityType)
-        customAvailability: undefined,
+        customAvailability: customAvailabilityPayload,
         images: formData.images,
         isActive: false,
       },
@@ -263,12 +305,36 @@ export default function NewSpacePage() {
                     />
 
                     <Input
+                      label="Price per Day"
+                      type="number"
+                      placeholder="30.00"
+                      value={formData.dailyPrice}
+                      onChange={(e) => setFormData({ ...formData, dailyPrice: e.target.value })}
+                      error={errors.dailyPrice}
+                    />
+
+                    <Input
                       label="Capacity (Number of Vehicles)"
                       type="number"
                       placeholder="1"
                       value={formData.capacity}
                       onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                      error={errors.capacity}
                     />
+                    <div>
+                      <label className="block text-white/95 text-sm font-semibold mb-2">Currency</label>
+                      <select
+                        className="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                        value={formData.currency}
+                        onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
+                      >
+                        {currencyOptions.map((option) => (
+                          <option key={option} value={option} className="bg-slate-900 text-white">
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div className="mt-4">
@@ -288,6 +354,17 @@ export default function NewSpacePage() {
                     </select>
                   </div>
                 </Card>
+
+                {formData.availability === 'custom' && (
+                  <Card className="p-6">
+                    <h2 className="text-xl font-bold text-white mb-6">Custom Availability</h2>
+                    <CustomAvailabilityEditor
+                      entries={formData.customAvailability}
+                      onChange={(entries) => setFormData((prev) => ({ ...prev, customAvailability: entries }))}
+                      error={errors.customAvailability}
+                    />
+                  </Card>
+                )}
 
                 <Card className="p-6">
                   <h2 className="text-xl font-bold text-white mb-6">Amenities</h2>

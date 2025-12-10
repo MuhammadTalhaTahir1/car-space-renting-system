@@ -8,6 +8,7 @@ import {
   listSpacesByProvider,
   Space,
 } from '@/lib/repositories/spaces';
+import { sanitizeCustomAvailability, validateCustomAvailability } from '@/lib/validation/customAvailability';
 
 type SessionPayload = {
   user?: {
@@ -53,8 +54,34 @@ type SpaceSummary = {
   images: string[];
 };
 
-function requireProviderSession(request: Request): { providerId: ObjectId } | ApiResponse<never> {
-  const session = getSessionFromRequest<SessionPayload>(request);
+const VALID_AVAILABILITY_TYPES: Space['availabilityType'][] = ['24_7', 'business_hours', 'custom'];
+const MIN_IMAGES = 2;
+
+function badRequest(message: string) {
+  return NextResponse.json({ error: message }, { status: 400 });
+}
+
+function sanitizeStringArray(values?: string[]): string[] {
+  if (!Array.isArray(values)) {
+    return [];
+  }
+
+  return values
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter((value) => value.length > 0);
+}
+
+function sanitizeImages(values?: string[]): string[] {
+  return sanitizeStringArray(values);
+}
+
+type SessionResolver = (request: Request) => SessionPayload | null | undefined;
+
+function requireProviderSession(
+  request: Request,
+  resolveSession: SessionResolver = getSessionFromRequest,
+): { providerId: ObjectId } | ApiResponse<never> {
+  const session = resolveSession(request);
 
   if (!session?.user?.id || session.user.role !== 'provider') {
     return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
@@ -100,58 +127,123 @@ export async function GET(request: Request): Promise<ApiResponse<SpaceSummary[]>
   }
 }
 
-export async function POST(request: Request): Promise<ApiResponse<SpaceSummary>> {
-  const sessionResult = requireProviderSession(request);
-  if (sessionResult instanceof NextResponse) {
-    return sessionResult;
-  }
+type CreateSpaceDependencies = {
+  getSessionFromRequest: SessionResolver;
+  ensureSpaceIndexes: typeof ensureSpaceIndexes;
+  createSpace: typeof createSpace;
+};
 
-  let payload: CreateSpaceBody;
-  try {
-    payload = await request.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
+export function createProviderSpacesPostHandler({
+  getSessionFromRequest: sessionResolver,
+  ensureSpaceIndexes: ensureIndexes,
+  createSpace: createSpaceFn,
+}: CreateSpaceDependencies) {
+  return async function POST(request: Request): Promise<ApiResponse<SpaceSummary>> {
+    const sessionResult = requireProviderSession(request, sessionResolver);
+    if (sessionResult instanceof NextResponse) {
+      return sessionResult;
+    }
 
-  if (!payload.title || !payload.hourlyRate) {
-    return NextResponse.json({ error: 'Title and hourly rate are required' }, { status: 400 });
-  }
+    let payload: CreateSpaceBody;
+    try {
+      payload = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
 
-  try {
-    await ensureSpaceIndexes();
-    const created = await createSpace({
-      providerId: sessionResult.providerId,
-      title: payload.title.trim(),
-      description: payload.description?.trim(),
-      address: payload.address?.trim(),
-      city: payload.city?.trim(),
-      state: payload.state?.trim(),
-      zipCode: payload.zipCode?.trim(),
-      coordinates:
-        payload.latitude !== undefined && payload.longitude !== undefined
-          ? {
-              type: 'Point',
-              coordinates: [payload.longitude, payload.latitude],
-            }
-          : undefined,
-      hourlyRate: payload.hourlyRate,
-      dailyRate: payload.dailyRate,
-      currency: payload.currency ?? 'AUD',
-      capacity: payload.capacity,
-      amenities: payload.amenities,
-      images: payload.images ?? [],
-      availabilityType: payload.availabilityType ?? '24_7',
-      customAvailability: payload.customAvailability,
-      isActive: payload.isActive ?? false,
-      status: 'pending',
-      verificationNotes: null,
-      ratingAverage: 0,
-      ratingCount: 0,
-    });
+    const title = payload.title?.trim();
+    if (!title) {
+      return badRequest('Title is required');
+    }
+    if (typeof payload.hourlyRate !== 'number' || payload.hourlyRate <= 0) {
+      return badRequest('Hourly rate must be greater than zero');
+    }
 
-    return NextResponse.json({ data: serializeSpace(created) }, { status: 201 });
-  } catch (error) {
-    console.error('Failed to create provider space', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+    const address = payload.address?.trim();
+    if (!address) {
+      return badRequest('Street address is required');
+    }
+
+    const city = payload.city?.trim();
+    if (!city) {
+      return badRequest('City is required');
+    }
+
+    if (payload.capacity !== undefined && payload.capacity !== null && payload.capacity <= 0) {
+      return badRequest('Capacity must be at least 1 vehicle');
+    }
+
+    if (payload.dailyRate !== undefined && payload.dailyRate !== null) {
+      if (typeof payload.dailyRate !== 'number' || payload.dailyRate <= 0) {
+        return badRequest('Daily rate must be greater than zero');
+      }
+    }
+
+    const images = sanitizeImages(payload.images);
+    if (images.length < MIN_IMAGES) {
+      return badRequest('Please upload at least two images of the space.');
+    }
+
+    const amenities = sanitizeStringArray(payload.amenities);
+
+    const availabilityType = VALID_AVAILABILITY_TYPES.includes(payload.availabilityType ?? '24_7')
+      ? (payload.availabilityType as Space['availabilityType'])
+      : '24_7';
+
+    let customAvailability: Space['customAvailability'] = [];
+    if (availabilityType === 'custom') {
+      const sanitizedCustom = sanitizeCustomAvailability(payload.customAvailability ?? []);
+      const customError = validateCustomAvailability(sanitizedCustom);
+      if (customError) {
+        return badRequest(customError);
+      }
+      customAvailability = sanitizedCustom;
+    }
+
+    const coordinates =
+      payload.latitude !== undefined && payload.longitude !== undefined
+        ? {
+            type: 'Point' as const,
+            coordinates: [payload.longitude, payload.latitude] as [number, number],
+          }
+        : undefined;
+
+    try {
+      await ensureIndexes();
+      const created = await createSpaceFn({
+        providerId: sessionResult.providerId,
+        title,
+        description: payload.description?.trim(),
+        address,
+        city,
+        state: payload.state?.trim(),
+        zipCode: payload.zipCode?.trim(),
+        coordinates,
+        hourlyRate: payload.hourlyRate,
+        dailyRate: payload.dailyRate,
+        currency: (payload.currency ?? 'AUD').toUpperCase(),
+        capacity: payload.capacity,
+        amenities,
+        images,
+        availabilityType,
+        customAvailability,
+        isActive: payload.isActive ?? false,
+        status: 'pending',
+        verificationNotes: null,
+        ratingAverage: 0,
+        ratingCount: 0,
+      });
+
+      return NextResponse.json({ data: serializeSpace(created) }, { status: 201 });
+    } catch (error) {
+      console.error('Failed to create provider space', error);
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    }
+  };
 }
+
+export const POST = createProviderSpacesPostHandler({
+  getSessionFromRequest,
+  ensureSpaceIndexes,
+  createSpace,
+});

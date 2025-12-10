@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 
 import { getSessionFromRequest } from '@/lib/auth/session';
 import { findSpaceById, updateSpace, Space } from '@/lib/repositories/spaces';
+import { sanitizeCustomAvailability, validateCustomAvailability } from '@/lib/validation/customAvailability';
 
 type SessionPayload = {
   user?: {
@@ -56,6 +57,27 @@ type SpaceDetails = {
   createdAt: string;
   updatedAt: string;
 };
+
+const VALID_AVAILABILITY_TYPES: Space['availabilityType'][] = ['24_7', 'business_hours', 'custom'];
+const MIN_IMAGES = 2;
+
+function badRequest(message: string) {
+  return NextResponse.json({ error: message }, { status: 400 });
+}
+
+function sanitizeStringArray(values?: string[]): string[] {
+  if (!Array.isArray(values)) {
+    return [];
+  }
+
+  return values
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter((value) => value.length > 0);
+}
+
+function sanitizeImages(values?: string[]): string[] {
+  return sanitizeStringArray(values);
+}
 
 function requireProviderSession(request: Request): { providerId: ObjectId } | ApiResponse<never> {
   const session = getSessionFromRequest<SessionPayload>(request);
@@ -146,28 +168,88 @@ export async function PATCH(
       return NextResponse.json({ error: 'Space not found' }, { status: 404 });
     }
 
+    const title = payload.title?.trim() ?? existing.title;
+    if (!title) {
+      return badRequest('Title is required');
+    }
+
+    const address = payload.address?.trim() ?? existing.address ?? '';
+    if (!address) {
+      return badRequest('Street address is required');
+    }
+
+    const city = payload.city?.trim() ?? existing.city ?? '';
+    if (!city) {
+      return badRequest('City is required');
+    }
+
+    const description = payload.description?.trim() ?? existing.description;
+    const state = payload.state?.trim() ?? existing.state;
+    const zipCode = payload.zipCode?.trim() ?? existing.zipCode;
+
+    const hourlyRate = payload.hourlyRate ?? existing.hourlyRate;
+    if (typeof hourlyRate !== 'number' || hourlyRate <= 0) {
+      return badRequest('Hourly rate must be greater than zero');
+    }
+
+    const dailyRate = payload.dailyRate ?? existing.dailyRate;
+    if (dailyRate !== undefined && dailyRate !== null && dailyRate <= 0) {
+      return badRequest('Daily rate must be greater than zero');
+    }
+
+    const capacity = payload.capacity ?? existing.capacity;
+    if (capacity !== undefined && capacity !== null && capacity <= 0) {
+      return badRequest('Capacity must be at least 1 vehicle');
+    }
+
+    const currency = (payload.currency ?? existing.currency ?? 'AUD').toUpperCase();
+
+    const amenities = payload.amenities ? sanitizeStringArray(payload.amenities) : sanitizeStringArray(existing.amenities);
+    const images = payload.images ? sanitizeImages(payload.images) : sanitizeImages(existing.images);
+    if (images.length < MIN_IMAGES) {
+      return badRequest('Please keep at least two images of the space.');
+    }
+
+    const availabilityType = payload.availabilityType ?? existing.availabilityType ?? '24_7';
+    if (!VALID_AVAILABILITY_TYPES.includes(availabilityType)) {
+      return badRequest('Invalid availability type');
+    }
+
+    let customAvailability: Space['customAvailability'] = [];
+    if (availabilityType === 'custom') {
+      const source = payload.customAvailability ?? existing.customAvailability ?? [];
+      const sanitizedCustom = sanitizeCustomAvailability(source);
+      const availabilityError = validateCustomAvailability(sanitizedCustom);
+      if (availabilityError) {
+        return badRequest(availabilityError);
+      }
+      customAvailability = sanitizedCustom;
+    }
+
+    const coordinates =
+      payload.latitude !== undefined && payload.longitude !== undefined
+        ? {
+            type: 'Point' as const,
+            coordinates: [payload.longitude, payload.latitude] as [number, number],
+          }
+        : existing.coordinates;
+
     const updates: Partial<Space> = {
-      title: payload.title?.trim() ?? existing.title,
-      description: payload.description?.trim() ?? existing.description,
-      address: payload.address?.trim() ?? existing.address,
-      city: payload.city?.trim() ?? existing.city,
-      state: payload.state?.trim() ?? existing.state,
-      zipCode: payload.zipCode?.trim() ?? existing.zipCode,
-      coordinates:
-        payload.latitude !== undefined && payload.longitude !== undefined
-          ? {
-              type: 'Point',
-              coordinates: [payload.longitude, payload.latitude],
-            }
-          : existing.coordinates,
-      hourlyRate: payload.hourlyRate ?? existing.hourlyRate,
-      dailyRate: payload.dailyRate ?? existing.dailyRate,
-      currency: payload.currency ?? existing.currency,
-      capacity: payload.capacity ?? existing.capacity,
-      amenities: payload.amenities ?? existing.amenities,
-      availabilityType: payload.availabilityType ?? existing.availabilityType,
-      customAvailability: payload.customAvailability ?? existing.customAvailability,
-      images: payload.images ?? existing.images,
+      title,
+      description,
+      address,
+      city,
+      state,
+      zipCode,
+      coordinates,
+      hourlyRate,
+      dailyRate,
+      currency,
+      capacity,
+      amenities,
+      availabilityType,
+      customAvailability,
+      images,
       isActive: payload.isActive ?? existing.isActive,
     };
 

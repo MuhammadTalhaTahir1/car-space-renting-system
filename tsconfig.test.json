@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": ".tmp/tests",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "ES2019",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "rootDir": "."
+  },
+  "include": [
+    "tests/**/*.ts",
+    "src/lib/validation/**/*.ts",
+    "src/lib/auth/**/*.ts",
+    "src/lib/repositories/**/*.ts",
+    "src/app/api/provider/spaces/**/*.ts"
+  ]
+}
+

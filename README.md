@@ -66,3 +66,31 @@ healthCheck();
 ```
 
 Remove any temp code once you see the `"MongoDB connected"` message.
+
+## Testing
+
+Run the automated checks (compilation + Node test runner) via:
+
+```bash
+npm test
+```
+
+The script transpiles the relevant TypeScript files into `.tmp/tests` and executes every `*.test.ts` spec using Node’s built-in `node:test` runner.
+
+## Custom Availability Format
+
+When providers choose the `custom` availability type, each entry must look like:
+
+```json
+{
+  "day": "Monday",
+  "startTime": "08:00",
+  "endTime": "18:00"
+}
+```
+
+- `day` must be a full weekday name (Monday–Sunday, case-insensitive).
+- `startTime`/`endTime` use 24-hour `HH:MM` format, and the start must be earlier than the end.
+- Each day can be defined at most once.
+
+The API rejects payloads that don’t meet these rules, and the provider form surfaces inline validation errors before submission.

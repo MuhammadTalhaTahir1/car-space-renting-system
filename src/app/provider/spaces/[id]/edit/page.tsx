@@ -17,6 +17,12 @@ import {
 import { ProviderPendingNotice } from '@/components/ProviderPendingNotice';
 import { useLogout } from '@/features/auth/hooks';
 import SpaceImageUploader from '@/components/provider/SpaceImageUploader';
+import CustomAvailabilityEditor from '@/components/provider/CustomAvailabilityEditor';
+import {
+  CustomAvailabilityEntry,
+  sanitizeCustomAvailability,
+  validateCustomAvailability,
+} from '@/lib/validation/customAvailability';
 
 const amenityOptions = [
   'Covered',
@@ -26,6 +32,8 @@ const amenityOptions = [
   'Nearby Restrooms',
   'Wheelchair Accessible',
 ];
+
+const currencyOptions = ['AUD', 'USD', 'NZD', 'EUR'] as const;
 
 type AvailabilityOption = '24/7' | 'business' | 'custom';
 
@@ -58,10 +66,13 @@ type EditFormState = {
   state: string;
   zipCode: string;
   price: string;
+  dailyPrice: string;
+  currency: string;
   description: string;
   capacity: string;
   amenities: string[];
   availability: AvailabilityOption;
+  customAvailability: CustomAvailabilityEntry[];
   images: string[];
 };
 
@@ -76,13 +87,17 @@ export default function EditSpacePage() {
     state: '',
     zipCode: '',
     price: '',
+    dailyPrice: '',
+    currency: 'AUD',
     description: '',
     capacity: '1',
     amenities: [],
     availability: '24/7',
+    customAvailability: [],
     images: [],
   });
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const router = useRouter();
   const { data, isLoading, isError } = useProviderProfile();
@@ -103,10 +118,13 @@ export default function EditSpacePage() {
         state: space.state ?? '',
         zipCode: space.zipCode ?? '',
         price: space.hourlyRate?.toString() ?? '',
+        dailyPrice: space.dailyRate?.toString() ?? '',
+        currency: space.currency ?? 'AUD',
         description: space.description ?? '',
         capacity: space.capacity?.toString() ?? '1',
         amenities: space.amenities ?? [],
         availability: toFormAvailability(space.availabilityType),
+        customAvailability: space.customAvailability ?? [],
         images: space.images ?? [],
       });
     }
@@ -127,6 +145,58 @@ export default function EditSpacePage() {
     e.preventDefault();
     if (!spaceId) return;
 
+    const newErrors: Record<string, string> = {};
+    if (!formData.location.trim()) newErrors.location = 'Location name is required';
+    if (!formData.address.trim()) newErrors.address = 'Address is required';
+    if (!formData.city.trim()) newErrors.city = 'City is required';
+
+    if (!formData.price.trim()) {
+      newErrors.price = 'Hourly price is required';
+    } else {
+      const hourlyRate = Number(formData.price);
+      if (Number.isNaN(hourlyRate) || hourlyRate <= 0) {
+        newErrors.price = 'Hourly price must be greater than zero';
+      }
+    }
+
+    if (formData.dailyPrice.trim()) {
+      const dailyRate = Number(formData.dailyPrice);
+      if (Number.isNaN(dailyRate) || dailyRate <= 0) {
+        newErrors.dailyPrice = 'Daily rate must be greater than zero';
+      }
+    }
+
+    if (formData.capacity.trim()) {
+      const capacity = Number(formData.capacity);
+      if (Number.isNaN(capacity) || capacity <= 0) {
+        newErrors.capacity = 'Capacity must be at least 1 vehicle';
+      }
+    }
+
+    if (!formData.description.trim()) {
+      newErrors.description = 'Description is required';
+    }
+
+    if (formData.images.length < 2) {
+      newErrors.images = 'Please keep at least two photos for this listing';
+    }
+
+    let customAvailabilityPayload: CustomAvailabilityEntry[] = [];
+    if (formData.availability === 'custom') {
+      const sanitized = sanitizeCustomAvailability(formData.customAvailability);
+      const availabilityError = validateCustomAvailability(sanitized);
+      if (availabilityError) {
+        newErrors.customAvailability = availabilityError;
+      } else {
+        customAvailabilityPayload = sanitized;
+      }
+    }
+
+    setFormErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) {
+      return;
+    }
+
     setGeneralError(null);
 
     updateSpaceMutation.mutate(
@@ -139,9 +209,12 @@ export default function EditSpacePage() {
         zipCode: formData.zipCode.trim() || undefined,
         description: formData.description.trim(),
         hourlyRate: Number(formData.price),
+        dailyRate: formData.dailyPrice ? Number(formData.dailyPrice) : undefined,
+        currency: formData.currency,
         capacity: formData.capacity ? Number(formData.capacity) : undefined,
         amenities: formData.amenities,
         availabilityType: toApiAvailability(formData.availability),
+        customAvailability: formData.availability === 'custom' ? customAvailabilityPayload : [],
         images: formData.images,
         isActive: space?.isActive ?? false,
       },
@@ -215,6 +288,7 @@ export default function EditSpacePage() {
                       type="text"
                       value={formData.location}
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      error={formErrors.location}
                     />
 
                     <Input
@@ -222,6 +296,7 @@ export default function EditSpacePage() {
                       type="text"
                       value={formData.address}
                       onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                      error={formErrors.address}
                     />
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -230,6 +305,7 @@ export default function EditSpacePage() {
                         type="text"
                         value={formData.city}
                         onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                        error={formErrors.city}
                       />
 
                       <Input
@@ -257,6 +333,9 @@ export default function EditSpacePage() {
                         value={formData.description}
                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                       />
+                      {formErrors.description && (
+                        <p className="text-red-400 text-xs mt-1">{formErrors.description}</p>
+                      )}
                     </div>
                   </div>
                 </Card>
@@ -269,6 +348,15 @@ export default function EditSpacePage() {
                       type="number"
                       value={formData.price}
                       onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      error={formErrors.price}
+                    />
+
+                    <Input
+                      label="Price per Day"
+                      type="number"
+                      value={formData.dailyPrice}
+                      onChange={(e) => setFormData({ ...formData, dailyPrice: e.target.value })}
+                      error={formErrors.dailyPrice}
                     />
 
                     <Input
@@ -276,7 +364,22 @@ export default function EditSpacePage() {
                       type="number"
                       value={formData.capacity}
                       onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                      error={formErrors.capacity}
                     />
+                    <div>
+                      <label className="block text-white/95 text-sm font-semibold mb-2">Currency</label>
+                      <select
+                        className="w-full px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                        value={formData.currency}
+                        onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
+                      >
+                        {currencyOptions.map((option) => (
+                          <option key={option} value={option} className="bg-slate-900 text-white">
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   <div className="mt-4">
@@ -302,6 +405,17 @@ export default function EditSpacePage() {
                     </select>
                   </div>
                 </Card>
+
+                {formData.availability === 'custom' && (
+                  <Card className="p-6">
+                    <h2 className="text-xl font-bold text-white mb-6">Custom Availability</h2>
+                    <CustomAvailabilityEditor
+                      entries={formData.customAvailability}
+                      onChange={(entries) => setFormData((prev) => ({ ...prev, customAvailability: entries }))}
+                      error={formErrors.customAvailability}
+                    />
+                  </Card>
+                )}
 
                 <Card className="p-6">
                   <h2 className="text-xl font-bold text-white mb-6">Amenities</h2>
@@ -331,6 +445,7 @@ export default function EditSpacePage() {
                     images={formData.images}
                     onChange={(urls) => setFormData((prev) => ({ ...prev, images: urls }))}
                   />
+                  {formErrors.images && <p className="text-xs text-red-300 mt-2">{formErrors.images}</p>}
                 </Card>
 
                 <div className="flex gap-4">
