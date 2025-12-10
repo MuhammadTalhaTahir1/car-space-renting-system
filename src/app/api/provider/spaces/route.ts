@@ -120,7 +120,8 @@ export async function GET(request: Request): Promise<ApiResponse<SpaceSummary[]>
   try {
     await ensureSpaceIndexes();
     const spaces = await listSpacesByProvider(sessionResult.providerId);
-    return NextResponse.json({ data: spaces.map(serializeSpace) });
+    const visibleSpaces = spaces.filter((space) => space.status !== 'archived');
+    return NextResponse.json({ data: visibleSpaces.map(serializeSpace) });
   } catch (error) {
     console.error('Failed to list provider spaces', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

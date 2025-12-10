@@ -13,6 +13,7 @@ import {
   useProviderSpace,
   useUpdateProviderSpace,
   useToggleProviderSpaceActivation,
+  useDeleteProviderSpace,
 } from '@/features/provider/hooks';
 import { ProviderPendingNotice } from '@/components/ProviderPendingNotice';
 import { useLogout } from '@/features/auth/hooks';
@@ -105,6 +106,8 @@ export default function EditSpacePage() {
   const updateSpaceMutation = useUpdateProviderSpace();
   const spaceQuery = useProviderSpace(spaceId);
   const toggleActivation = useToggleProviderSpaceActivation();
+  const deleteSpaceMutation = useDeleteProviderSpace();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const status = data?.profile.status;
   const space = spaceQuery.data;
@@ -227,6 +230,22 @@ export default function EditSpacePage() {
         },
       },
     );
+  };
+
+  const handleDeleteSpace = () => {
+    if (!spaceId) return;
+
+    setGeneralError(null);
+    deleteSpaceMutation.mutate(spaceId, {
+      onSuccess: () => {
+        router.push('/provider/spaces');
+      },
+      onError: (error) => {
+        setGeneralError(
+          error instanceof Error ? error.message : 'Failed to delete space. Please try again.',
+        );
+      },
+    });
   };
 
   return (
@@ -555,18 +574,45 @@ export default function EditSpacePage() {
                         : 'Activate Space'}
                     </Button>
                     <Button
-                      variant='outline'
+                      variant="outline"
                       fullWidth
-                      disabled
+                      onClick={() => setShowDeleteConfirm((prev) => !prev)}
+                      disabled={deleteSpaceMutation.isPending}
                       style={{
                         background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.1) 100%)',
                         borderColor: 'rgba(239, 68, 68, 0.3)',
                         color: '#fca5a5',
-                        opacity: 0.6,
+                        opacity: deleteSpaceMutation.isPending ? 0.6 : 1,
                       }}
                     >
-                      Delete Space (coming soon)
+                      {showDeleteConfirm ? 'Cancel Delete' : deleteSpaceMutation.isPending ? 'Deleting...' : 'Delete Space'}
                     </Button>
+                    {showDeleteConfirm && (
+                      <div className="border border-red-500/40 bg-red-500/10 rounded-lg p-4 space-y-3">
+                        <p className="text-sm text-red-100">
+                          This will remove the listing from your dashboard. You cannot undo this action.
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="flex-1 border-white/30 text-white"
+                            disabled={deleteSpaceMutation.isPending}
+                            onClick={() => setShowDeleteConfirm(false)}
+                          >
+                            Keep Listing
+                          </Button>
+                          <Button
+                            type="button"
+                            className="flex-1 bg-red-600 hover:bg-red-500 text-white"
+                            disabled={deleteSpaceMutation.isPending}
+                            onClick={handleDeleteSpace}
+                          >
+                            {deleteSpaceMutation.isPending ? 'Deleting...' : 'Confirm Delete'}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </Card>
               </div>

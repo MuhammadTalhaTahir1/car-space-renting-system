@@ -12,6 +12,8 @@ type SessionPayload = {
   };
 };
 
+type SessionResolver = (request: Request) => SessionPayload | null | undefined;
+
 type UpdateSpaceBody = Partial<{
   title: string;
   description: string;
@@ -79,8 +81,11 @@ function sanitizeImages(values?: string[]): string[] {
   return sanitizeStringArray(values);
 }
 
-function requireProviderSession(request: Request): { providerId: ObjectId } | ApiResponse<never> {
-  const session = getSessionFromRequest<SessionPayload>(request);
+function requireProviderSession(
+  request: Request,
+  resolveSession: SessionResolver = getSessionFromRequest,
+): { providerId: ObjectId } | ApiResponse<never> {
+  const session = resolveSession(request) as SessionPayload | null | undefined;
 
   if (!session?.user?.id || session.user.role !== 'provider') {
     return NextResponse.json({ error: 'Not authorized' }, { status: 401 });
@@ -262,3 +267,50 @@ export async function PATCH(
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
+type DeleteDependencies = {
+  getSessionFromRequest: SessionResolver;
+  findSpaceById: typeof findSpaceById;
+  updateSpace: typeof updateSpace;
+};
+
+export function createProviderSpaceDeleteHandler({
+  getSessionFromRequest: sessionResolver,
+  findSpaceById: findSpaceByIdFn,
+  updateSpace: updateSpaceFn,
+}: DeleteDependencies) {
+  return async function DELETE(
+    request: Request,
+    context: { params: Promise<{ spaceId: string }> },
+  ) {
+    const sessionResult = requireProviderSession(request, sessionResolver);
+    if (sessionResult instanceof NextResponse) {
+      return sessionResult;
+    }
+
+    const { spaceId } = await context.params;
+
+    try {
+      const space = await findSpaceByIdFn(spaceId);
+      if (!space || !space.providerId.equals(sessionResult.providerId)) {
+        return NextResponse.json({ error: 'Space not found' }, { status: 404 });
+      }
+
+      await updateSpaceFn(spaceId, {
+        status: 'archived',
+        isActive: false,
+      });
+
+      return NextResponse.json({ success: true });
+    } catch (error) {
+      console.error('Failed to delete provider space', error);
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    }
+  };
+}
+
+export const DELETE = createProviderSpaceDeleteHandler({
+  getSessionFromRequest,
+  findSpaceById,
+  updateSpace,
+});

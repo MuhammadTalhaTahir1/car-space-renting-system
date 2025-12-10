@@ -9,6 +9,7 @@ import {
   createProviderSpace,
   updateProviderSpace,
   toggleProviderSpaceActivation,
+  deleteProviderSpace,
   ProviderProfile,
   ProviderSpace,
   ProviderSpaceSummary,
@@ -87,6 +88,20 @@ export function useToggleProviderSpaceActivation() {
       queryClient.invalidateQueries({ queryKey: PROVIDER_SPACES_QUERY_KEY });
       if (variables.spaceId) {
         queryClient.invalidateQueries({ queryKey: providerSpaceKey(variables.spaceId) });
+      }
+    },
+  });
+}
+
+export function useDeleteProviderSpace() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (spaceId: string) => deleteProviderSpace(spaceId),
+    onSuccess: (_, spaceId) => {
+      queryClient.invalidateQueries({ queryKey: PROVIDER_SPACES_QUERY_KEY });
+      if (spaceId) {
+        queryClient.removeQueries({ queryKey: providerSpaceKey(spaceId) });
       }
     },
   });

@@ -144,5 +144,11 @@ export function toggleProviderSpaceActivation({ spaceId, isActive }: ToggleSpace
   });
 }
 
+export function deleteProviderSpace(spaceId: string) {
+  return apiFetch<{ success: boolean }>(`/api/provider/spaces/${spaceId}`, {
+    method: 'DELETE',
+  });
+}
+
 export type { ProviderSpaceSummary };
 
