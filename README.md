@@ -114,3 +114,20 @@ Example:
 ```
 
 The `/spaces` UI exposes these filters via the “Apply filters” form and keeps them in the URL so searches are shareable.
+
+## Admin Live Spaces Review
+
+Admins can manage approved/archived listings from `/admin/spaces/live`:
+
+- Filter by city, state, status, provider name/email, and free-text search. Filters + pagination persist in the URL (`?city=Sydney&status=approved&page=2`), so views are shareable/bookmarkable.
+- Use the Actions column for quick toggles: activate/deactivate a space, archive/restore it, or jump to the full edit screen (`/admin/spaces/live/[spaceId]`).
+- The detail page allows editing core metadata (title, address, rates, status, activation) with validation, then saving via the admin PATCH API.
+
+### Manual QA checklist
+
+1. Open `/admin/spaces/live`, apply various filter combinations, and confirm the URL updates accordingly (e.g. `?city=Melbourne&status=archived`).
+2. Click a row to open `/admin/spaces/live/<spaceId>`, edit fields (title, address, hourly rate), and save; verify the list reflects changes on refresh.
+3. From the list, test the quick actions:
+   - Toggle activation (Active → Inactive and back).
+   - Archive an approved space, then use “Restore” to bring it back to Approved.
+4. Run `npm test` to execute automated specs (`tests/publicSpacesFilters.test.ts`, `tests/providerSpaceDeleteApi.test.ts`, etc.) before committing.
