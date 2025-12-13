@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -16,26 +16,71 @@ const statusOptions = [
   { value: 'archived', label: 'Archived' },
 ];
 
+type ParsedFilters = {
+  page: number;
+  city?: string;
+  state?: string;
+  status?: 'approved' | 'archived';
+  provider?: string;
+  search?: string;
+};
+
+function parseFilters(params: URLSearchParams): ParsedFilters {
+  const page = Math.max(Number(params.get('page')) || 1, 1);
+  const statusParam = params.get('status');
+  const status = statusParam === 'approved' || statusParam === 'archived' ? statusParam : undefined;
+
+  return {
+    page,
+    city: params.get('city')?.trim() || undefined,
+    state: params.get('state')?.trim() || undefined,
+    status,
+    provider: params.get('provider')?.trim() || undefined,
+    search: params.get('search')?.trim() || undefined,
+  };
+}
+
+function buildQuery(filters: ParsedFilters): string {
+  const params = new URLSearchParams();
+  if (filters.city) params.set('city', filters.city);
+  if (filters.state) params.set('state', filters.state);
+  if (filters.status) params.set('status', filters.status);
+  if (filters.provider) params.set('provider', filters.provider);
+  if (filters.search) params.set('search', filters.search);
+  if (filters.page > 1) params.set('page', String(filters.page));
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
 export default function AdminLiveSpacesPage() {
   const router = useRouter();
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
-  const [status, setStatus] = useState<'approved' | 'archived' | undefined>(undefined);
-  const [providerQuery, setProviderQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const searchParams = useSearchParams();
+  const parsed = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const [city, setCity] = useState(parsed.city ?? '');
+  const [state, setState] = useState(parsed.state ?? '');
+  const [status, setStatus] = useState<'approved' | 'archived' | undefined>(parsed.status);
+  const [providerQuery, setProviderQuery] = useState(parsed.provider ?? '');
+  const [search, setSearch] = useState(parsed.search ?? '');
+
+  useEffect(() => {
+    setCity(parsed.city ?? '');
+    setState(parsed.state ?? '');
+    setStatus(parsed.status);
+    setProviderQuery(parsed.provider ?? '');
+    setSearch(parsed.search ?? '');
+  }, [parsed]);
 
   const filters = useMemo(
     () => ({
-      page,
-      city: city.trim() || undefined,
-      state: state.trim() || undefined,
-      status,
-      provider: providerQuery.trim() || undefined,
-      search: search.trim() || undefined,
+      page: parsed.page,
+      city: parsed.city,
+      state: parsed.state,
+      status: parsed.status,
+      provider: parsed.provider,
+      search: parsed.search,
       pageSize: 10,
     }),
-    [page, city, state, status, providerQuery, search],
+    [parsed],
   );
 
   const { data, isLoading, isError } = useAdminLiveSpaces(filters);
@@ -45,16 +90,19 @@ export default function AdminLiveSpacesPage() {
 
   const handleApplyFilters = (event: React.FormEvent) => {
     event.preventDefault();
-    setPage(1);
+    const nextQuery = buildQuery({
+      page: 1,
+      city: city.trim() || undefined,
+      state: state.trim() || undefined,
+      status,
+      provider: providerQuery.trim() || undefined,
+      search: search.trim() || undefined,
+    });
+    router.push(`/admin/spaces/live${nextQuery}`);
   };
 
   const handleReset = () => {
-    setCity('');
-    setState('');
-    setStatus(undefined);
-    setProviderQuery('');
-    setSearch('');
-    setPage(1);
+    router.push('/admin/spaces/live');
   };
 
   return (
@@ -286,7 +334,12 @@ export default function AdminLiveSpacesPage() {
               type="button"
               variant="outline"
               disabled={!pagination || pagination.page <= 1}
-              onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+              onClick={() => {
+                if (!pagination) return;
+                const prevPage = Math.max(pagination.page - 1, 1);
+                const nextQuery = buildQuery({ ...parsed, page: prevPage });
+                router.push(`/admin/spaces/live${nextQuery}`);
+              }}
             >
               Previous
             </Button>
@@ -294,7 +347,12 @@ export default function AdminLiveSpacesPage() {
               type="button"
               variant="outline"
               disabled={!pagination || pagination.page >= (pagination.totalPages || 1)}
-              onClick={() => setPage((prev) => (pagination ? Math.min(prev + 1, pagination.totalPages) : prev + 1))}
+              onClick={() => {
+                if (!pagination) return;
+                const nextPage = Math.min(pagination.page + 1, pagination.totalPages);
+                const nextQuery = buildQuery({ ...parsed, page: nextPage });
+                router.push(`/admin/spaces/live${nextQuery}`);
+              }}
             >
               Next
             </Button>

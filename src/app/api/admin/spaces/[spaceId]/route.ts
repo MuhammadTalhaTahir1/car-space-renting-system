@@ -13,8 +13,16 @@ type SessionPayload = {
   };
 };
 
-type UpdateSpaceStatusPayload = {
-  status?: 'approved' | 'rejected';
+type UpdateAdminSpacePayload = {
+  title?: string;
+  description?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+  hourlyRate?: number;
+  dailyRate?: number | null;
+  status?: 'approved' | 'rejected' | 'archived';
   verificationNotes?: string;
   isActive?: boolean;
 };
@@ -44,15 +52,11 @@ export async function PATCH(
 
   const { spaceId } = await context.params;
 
-  let payload: UpdateSpaceStatusPayload;
+  let payload: UpdateAdminSpacePayload;
   try {
     payload = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
-
-  if (!payload.status || !['approved', 'rejected'].includes(payload.status)) {
-    return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
   }
 
   try {
@@ -61,12 +65,53 @@ export async function PATCH(
       return NextResponse.json({ error: 'Space not found' }, { status: 404 });
     }
 
-    await updateSpace(spaceId, {
-      status: payload.status,
-      verificationNotes: payload.verificationNotes ?? null,
-      isActive: payload.status === 'approved' ? payload.isActive ?? space.isActive : false,
-      approvedBy: payload.status === 'approved' ? sessionResult.adminId : null,
-    });
+    const updates: Record<string, unknown> = {};
+
+    const trimOrUndefined = (value?: string) => {
+      if (value === undefined) return undefined;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : '';
+    };
+
+    if (payload.title !== undefined) updates.title = trimOrUndefined(payload.title);
+    if (payload.description !== undefined) updates.description = trimOrUndefined(payload.description);
+    if (payload.address !== undefined) updates.address = trimOrUndefined(payload.address);
+    if (payload.city !== undefined) updates.city = trimOrUndefined(payload.city);
+    if (payload.state !== undefined) updates.state = trimOrUndefined(payload.state);
+    if (payload.zipCode !== undefined) updates.zipCode = trimOrUndefined(payload.zipCode);
+
+    if (payload.hourlyRate !== undefined) {
+      if (typeof payload.hourlyRate !== 'number' || payload.hourlyRate <= 0) {
+        return NextResponse.json({ error: 'Hourly rate must be greater than zero' }, { status: 400 });
+      }
+      updates.hourlyRate = payload.hourlyRate;
+    }
+
+    if (payload.dailyRate !== undefined) {
+      if (payload.dailyRate !== null && (typeof payload.dailyRate !== 'number' || payload.dailyRate <= 0)) {
+        return NextResponse.json({ error: 'Daily rate must be greater than zero' }, { status: 400 });
+      }
+      updates.dailyRate = payload.dailyRate;
+    }
+
+    if (payload.status !== undefined) {
+      if (!['approved', 'rejected', 'archived'].includes(payload.status)) {
+        return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+      }
+      updates.status = payload.status;
+      updates.verificationNotes = payload.verificationNotes ?? null;
+      if (payload.status === 'approved') {
+        updates.isActive = payload.isActive ?? space.isActive;
+        updates.approvedBy = sessionResult.adminId;
+      } else {
+        updates.isActive = false;
+        updates.approvedBy = null;
+      }
+    } else if (payload.isActive !== undefined) {
+      updates.isActive = payload.isActive;
+    }
+
+    await updateSpace(spaceId, updates);
 
     return NextResponse.json({ success: true });
   } catch (error) {
