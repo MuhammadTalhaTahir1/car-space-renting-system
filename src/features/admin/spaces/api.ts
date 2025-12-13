@@ -149,6 +149,20 @@ type AdminLiveSpacesResponse = {
   };
 };
 
+type UpdateAdminSpacePayload = {
+  title?: string;
+  description?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+  hourlyRate?: number;
+  dailyRate?: number | null;
+  currency?: string;
+  status?: 'approved' | 'rejected' | 'archived';
+  isActive?: boolean;
+};
+
 export type AdminLiveSpaceQuery = {
   page?: number;
   pageSize?: number;
@@ -192,4 +206,17 @@ export function fetchAdminLiveSpaces(params?: AdminLiveSpaceQuery) {
   return apiFetch<AdminLiveSpacesResponse>(url);
 }
 
-export type { PendingSpace, UpdateSpaceStatusPayload, AdminSpaceDetailResponse, AdminLiveSpace };
+export function updateAdminSpace(spaceId: string, payload: UpdateAdminSpacePayload) {
+  return apiFetch<{ success: boolean }>(`/api/admin/spaces/${spaceId}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export type {
+  PendingSpace,
+  UpdateSpaceStatusPayload,
+  AdminSpaceDetailResponse,
+  AdminLiveSpace,
+  UpdateAdminSpacePayload,
+};

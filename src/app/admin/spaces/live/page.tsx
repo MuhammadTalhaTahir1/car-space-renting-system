@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { AuthGuard } from '@/components/AuthGuard';
-import { useAdminLiveSpaces } from '@/features/admin/spaces/hooks';
+import { useAdminLiveSpaces, useAdminSpaceQuickAction } from '@/features/admin/spaces/hooks';
 
 const statusOptions = [
   { value: undefined, label: 'All statuses' },
@@ -16,6 +17,7 @@ const statusOptions = [
 ];
 
 export default function AdminLiveSpacesPage() {
+  const router = useRouter();
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [status, setStatus] = useState<'approved' | 'archived' | undefined>(undefined);
@@ -39,6 +41,7 @@ export default function AdminLiveSpacesPage() {
   const { data, isLoading, isError } = useAdminLiveSpaces(filters);
   const spaces = data?.data ?? [];
   const pagination = data?.pagination;
+  const quickAction = useAdminSpaceQuickAction();
 
   const handleApplyFilters = (event: React.FormEvent) => {
     event.preventDefault();
@@ -144,11 +147,16 @@ export default function AdminLiveSpacesPage() {
                     <th className="px-4 py-3 font-semibold">Provider</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-4 py-3 font-semibold">Updated</th>
+                    <th className="px-4 py-3 font-semibold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {spaces.map((entry) => (
-                    <tr key={entry.space.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                    <tr
+                      key={entry.space.id}
+                      className="border-b border-white/5 hover:bg-white/10 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/admin/spaces/live/${entry.space.id}`)}
+                    >
                       <td className="px-4 py-4">
                         <div className="font-semibold text-white">{entry.space.title}</div>
                         <div className="text-xs text-white/60">ID: {entry.space.id}</div>
@@ -197,6 +205,69 @@ export default function AdminLiveSpacesPage() {
                       </td>
                       <td className="px-4 py-4 text-xs text-white/70">
                         {new Date(entry.space.updatedAt).toLocaleString('en-AU')}
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              quickAction.mutate({
+                                spaceId: entry.space.id,
+                                payload: { isActive: !entry.space.isActive },
+                              });
+                            }}
+                            disabled={quickAction.isPending}
+                          >
+                            {quickAction.isPending ? 'Updating...' : entry.space.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                          {entry.space.status === 'archived' ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                quickAction.mutate({
+                                  spaceId: entry.space.id,
+                                  payload: { status: 'approved' },
+                                });
+                              }}
+                              disabled={quickAction.isPending}
+                            >
+                              Restore
+                            </Button>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                quickAction.mutate({
+                                  spaceId: entry.space.id,
+                                  payload: { status: 'archived', isActive: false },
+                                });
+                              }}
+                              disabled={quickAction.isPending}
+                            >
+                              Archive
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(`/admin/spaces/live/${entry.space.id}`);
+                            }}
+                          >
+                            Edit
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}

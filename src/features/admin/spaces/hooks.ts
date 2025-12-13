@@ -7,11 +7,13 @@ import {
   fetchAdminSpaceDetail,
   updateSpaceStatus,
   fetchAdminLiveSpaces,
+  updateAdminSpace,
   PendingSpace,
   UpdateSpaceStatusPayload,
   AdminSpaceDetailResponse,
   AdminLiveSpace,
   AdminLiveSpaceQuery,
+  UpdateAdminSpacePayload,
 } from './api';
 
 const PENDING_SPACES_QUERY_KEY = ['admin', 'spaces', 'pending'];
@@ -59,6 +61,29 @@ export function useAdminLiveSpaces(filters?: AdminLiveSpaceQuery) {
       return response;
     },
     keepPreviousData: true,
+  });
+}
+
+export function useUpdateAdminSpace(spaceId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateAdminSpacePayload) => updateAdminSpace(spaceId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: SPACE_DETAIL_QUERY_KEY(spaceId) });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'spaces', 'live'] });
+    },
+  });
+}
+
+export function useAdminSpaceQuickAction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ spaceId, payload }: { spaceId: string; payload: UpdateAdminSpacePayload }) =>
+      updateAdminSpace(spaceId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'spaces', 'live'] });
+    },
   });
 }
 
