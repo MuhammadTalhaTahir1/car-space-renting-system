@@ -1,0 +1,236 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import { AuthGuard } from '@/components/AuthGuard';
+import { useAdminLiveSpaces } from '@/features/admin/spaces/hooks';
+
+const statusOptions = [
+  { value: undefined, label: 'All statuses' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'archived', label: 'Archived' },
+];
+
+export default function AdminLiveSpacesPage() {
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [status, setStatus] = useState<'approved' | 'archived' | undefined>(undefined);
+  const [providerQuery, setProviderQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  const filters = useMemo(
+    () => ({
+      page,
+      city: city.trim() || undefined,
+      state: state.trim() || undefined,
+      status,
+      provider: providerQuery.trim() || undefined,
+      search: search.trim() || undefined,
+      pageSize: 10,
+    }),
+    [page, city, state, status, providerQuery, search],
+  );
+
+  const { data, isLoading, isError } = useAdminLiveSpaces(filters);
+  const spaces = data?.data ?? [];
+  const pagination = data?.pagination;
+
+  const handleApplyFilters = (event: React.FormEvent) => {
+    event.preventDefault();
+    setPage(1);
+  };
+
+  const handleReset = () => {
+    setCity('');
+    setState('');
+    setStatus(undefined);
+    setProviderQuery('');
+    setSearch('');
+    setPage(1);
+  };
+
+  return (
+    <AuthGuard allowedRoles={['admin']}>
+      <div className="min-h-screen py-8 sm:py-12 lg:py-16 px-6 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 w-full space-y-8">
+        <div className="flex flex-col gap-3">
+          <Link
+            href="/admin/dashboard"
+            className="inline-flex items-center text-blue-300 hover:text-blue-200 w-fit transition-colors"
+          >
+            ← Back to Dashboard
+          </Link>
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">Live Spaces</h1>
+              <p className="text-white/70 max-w-3xl">
+                Browse and correct active or archived listings. Use the filters below to narrow by location, status, or provider.
+              </p>
+            </div>
+            <div className="text-sm text-white/60">
+              <span className="font-semibold text-white">{pagination?.total ?? 0}</span> total spaces
+            </div>
+          </div>
+        </div>
+
+        <Card className="p-6 bg-white/5 border border-white/10">
+          <form onSubmit={handleApplyFilters} className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+            <Input
+              label="City"
+              placeholder="e.g., Sydney"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            />
+            <Input
+              label="State"
+              placeholder="e.g., NSW"
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+            />
+            <Input
+              label="Provider"
+              placeholder="Name or email"
+              value={providerQuery}
+              onChange={(e) => setProviderQuery(e.target.value)}
+            />
+            <Input
+              label="Search"
+              placeholder="Title or description"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="lg:col-span-2">
+              <label className="block text-sm text-white/70 mb-1">Status</label>
+              <select
+                value={status ?? ''}
+                onChange={(e) => setStatus(e.target.value ? (e.target.value as 'approved' | 'archived') : undefined)}
+                className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+              >
+                {statusOptions.map((option) => (
+                  <option key={option.label} value={option.value ?? ''} className="bg-slate-900">
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-end gap-3">
+              <Button type="submit">Apply</Button>
+              <Button type="button" variant="outline" onClick={handleReset}>
+                Reset
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        <Card className="p-0 overflow-hidden border border-white/10 bg-white/5">
+          {isLoading ? (
+            <div className="p-6 text-white/70">Loading spaces…</div>
+          ) : isError ? (
+            <div className="p-6 text-red-200">Failed to load spaces. Please try again later.</div>
+          ) : spaces.length === 0 ? (
+            <div className="p-6 text-white/70">No spaces match the selected filters.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm text-left text-white/80">
+                <thead>
+                  <tr className="border-b border-white/10 text-white/60 text-xs uppercase">
+                    <th className="px-4 py-3 font-semibold">Space</th>
+                    <th className="px-4 py-3 font-semibold">Location</th>
+                    <th className="px-4 py-3 font-semibold">Rate</th>
+                    <th className="px-4 py-3 font-semibold">Provider</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold">Updated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {spaces.map((entry) => (
+                    <tr key={entry.space.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                      <td className="px-4 py-4">
+                        <div className="font-semibold text-white">{entry.space.title}</div>
+                        <div className="text-xs text-white/60">ID: {entry.space.id}</div>
+                      </td>
+                      <td className="px-4 py-4">
+                        {[entry.space.city, entry.space.state].filter(Boolean).join(', ') || '—'}
+                      </td>
+                      <td className="px-4 py-4">
+                        {new Intl.NumberFormat('en-AU', {
+                          style: 'currency',
+                          currency: entry.space.currency,
+                          minimumFractionDigits: 0,
+                        }).format(entry.space.hourlyRate)}
+                        <span className="text-xs text-white/60"> /hr</span>
+                      </td>
+                      <td className="px-4 py-4">
+                        {entry.provider ? (
+                          <div>
+                            <div className="font-medium text-white">{entry.provider.fullName}</div>
+                            <div className="text-xs text-white/60">{entry.provider.email}</div>
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="px-4 py-4">
+                        <span
+                          className="px-3 py-1 rounded-full text-xs font-semibold"
+                          style={{
+                            backgroundColor:
+                              entry.space.status === 'archived'
+                                ? 'rgba(239,68,68,0.2)'
+                                : entry.space.isActive
+                                  ? 'rgba(34,197,94,0.2)'
+                                  : 'rgba(148,163,184,0.2)',
+                            color:
+                              entry.space.status === 'archived'
+                                ? '#fca5a5'
+                                : entry.space.isActive
+                                  ? '#86efac'
+                                  : '#cbd5f5',
+                          }}
+                        >
+                          {entry.space.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-4 text-xs text-white/70">
+                        {new Date(entry.space.updatedAt).toLocaleString('en-AU')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white/70">
+          <div>
+            Page {pagination?.page ?? 1} of {pagination?.totalPages ?? 1}
+          </div>
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!pagination || pagination.page <= 1}
+              onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!pagination || pagination.page >= (pagination.totalPages || 1)}
+              onClick={() => setPage((prev) => (pagination ? Math.min(prev + 1, pagination.totalPages) : prev + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      </div>
+    </AuthGuard>
+  );
+}
+

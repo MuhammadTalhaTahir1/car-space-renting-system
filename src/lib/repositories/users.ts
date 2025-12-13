@@ -69,3 +69,24 @@ export async function ensureUserIndexes(): Promise<void> {
   ]);
 }
 
+export async function findProviderIdsByQuery(query: string): Promise<ObjectId[]> {
+  const db = await getDb();
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  const regex = new RegExp(trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const users = await db
+    .collection<User>(COLLECTION)
+    .find({
+      role: 'provider',
+      $or: [{ fullName: regex }, { email: regex }],
+    })
+    .project<{ _id: ObjectId }>({ _id: 1 })
+    .limit(20)
+    .toArray();
+
+  return users.map((user) => user._id);
+}
+

@@ -112,6 +112,54 @@ type UpdateSpaceStatusResponse = {
   success: boolean;
 };
 
+export type AdminLiveSpace = {
+  space: {
+    id: string;
+    title: string;
+    city?: string;
+    state?: string;
+    hourlyRate: number;
+    dailyRate?: number | null;
+    currency: string;
+    status: 'pending' | 'approved' | 'rejected' | 'archived';
+    isActive: boolean;
+    updatedAt: string;
+    createdAt: string;
+    providerBadge?: string | null;
+  };
+  provider: {
+    id: string;
+    fullName: string;
+    email: string;
+  } | null;
+  profile: {
+    businessName: string;
+    city: string;
+    state: string;
+  } | null;
+};
+
+type AdminLiveSpacesResponse = {
+  data: AdminLiveSpace[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+  };
+};
+
+export type AdminLiveSpaceQuery = {
+  page?: number;
+  pageSize?: number;
+  status?: 'approved' | 'archived';
+  city?: string;
+  state?: string;
+  provider?: string;
+  search?: string;
+  isActive?: boolean;
+};
+
 export function fetchPendingSpaces() {
   return apiFetch<PendingSpacesResponse>('/api/admin/spaces/pending');
 }
@@ -127,4 +175,21 @@ export function updateSpaceStatus({ spaceId, ...body }: UpdateSpaceStatusPayload
   });
 }
 
-export type { PendingSpace, UpdateSpaceStatusPayload, AdminSpaceDetailResponse };
+export function fetchAdminLiveSpaces(params?: AdminLiveSpaceQuery) {
+  const searchParams = new URLSearchParams();
+  if (params?.page) searchParams.set('page', String(params.page));
+  if (params?.pageSize) searchParams.set('pageSize', String(params.pageSize));
+  if (params?.status) searchParams.set('status', params.status);
+  if (params?.city) searchParams.set('city', params.city);
+  if (params?.state) searchParams.set('state', params.state);
+  if (params?.provider) searchParams.set('provider', params.provider);
+  if (params?.search) searchParams.set('search', params.search);
+  if (params?.isActive !== undefined) searchParams.set('isActive', String(params.isActive));
+
+  const queryString = searchParams.toString();
+  const url = `/api/admin/spaces/live${queryString ? `?${queryString}` : ''}`;
+
+  return apiFetch<AdminLiveSpacesResponse>(url);
+}
+
+export type { PendingSpace, UpdateSpaceStatusPayload, AdminSpaceDetailResponse, AdminLiveSpace };

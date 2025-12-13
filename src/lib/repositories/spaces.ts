@@ -1,6 +1,7 @@
 import { Filter, ObjectId, WithId } from 'mongodb';
 
 import { getDb } from '@/lib/db';
+import { findProviderIdsByQuery } from '@/lib/repositories/users';
 
 export type SpaceStatus = 'pending' | 'approved' | 'rejected' | 'archived';
 export type AvailabilityType = '24_7' | 'custom' | 'business_hours';
@@ -53,6 +54,17 @@ export type PublicSpaceFilters = {
   day?: string;
   startTime?: string;
   endTime?: string;
+};
+
+export type AdminSpaceFilters = {
+  status?: SpaceStatus;
+  city?: string;
+  state?: string;
+  isActive?: boolean;
+  search?: string;
+  providerQuery?: string;
+  page?: number;
+  pageSize?: number;
 };
 
 export async function ensureSpaceIndexes(): Promise<void> {
@@ -148,6 +160,54 @@ export async function listPublicSpaces(filters: PublicSpaceFilters = {}): Promis
     .sort({ createdAt: -1 })
     .limit(50)
     .toArray();
+}
+
+export async function listSpacesForAdmin(filters: AdminSpaceFilters = {}): Promise<{ spaces: WithId<Space>[]; total: number }> {
+  const db = await getDb();
+  const page = Math.max(filters.page ?? 1, 1);
+  const pageSize = Math.min(Math.max(filters.pageSize ?? 20, 1), 100);
+  const skip = (page - 1) * pageSize;
+
+  const query: Filter<Space> = {};
+
+  if (filters.status) {
+    query.status = filters.status;
+  } else {
+    query.status = { $in: ['approved', 'archived'] };
+  }
+
+  if (filters.city) {
+    query.city = { $regex: new RegExp(filters.city, 'i') };
+  }
+
+  if (filters.state) {
+    query.state = { $regex: new RegExp(filters.state, 'i') };
+  }
+
+  if (filters.isActive !== undefined) {
+    query.isActive = filters.isActive;
+  }
+
+  if (filters.search) {
+    const regex = new RegExp(filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    query.$or = [{ title: regex }, { description: regex }];
+  }
+
+  if (filters.providerQuery) {
+    const providerIds = await findProviderIdsByQuery(filters.providerQuery);
+    if (providerIds.length === 0) {
+      return { spaces: [], total: 0 };
+    }
+    query.providerId = { $in: providerIds };
+  }
+
+  const collection = db.collection<Space>(COLLECTION);
+  const [spaces, total] = await Promise.all([
+    collection.find(query).sort({ updatedAt: -1 }).skip(skip).limit(pageSize).toArray(),
+    collection.countDocuments(query),
+  ]);
+
+  return { spaces, total };
 }
 
 export async function findSpaceById(spaceId: string): Promise<WithId<Space> | null> {

@@ -26,6 +26,14 @@ const recentActivities = [
 
 const quickAccessItems = [
   {
+    title: 'Live Spaces',
+    description: 'Review and edit approved listings',
+    icon: '🗂️',
+    href: '/admin/spaces/live',
+    bgGradient: 'linear-gradient(135deg, rgba(14, 165, 233, 0.2) 0%, rgba(59, 130, 246, 0.15) 100%)',
+    borderColor: 'rgba(14, 165, 233, 0.3)',
+  },
+  {
     title: 'Reports',
     description: 'View detailed analytics and reports',
     icon: '📊',
