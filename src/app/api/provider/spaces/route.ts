@@ -141,16 +141,16 @@ export function createProviderSpacesPostHandler({
 }: CreateSpaceDependencies) {
   return async function POST(request: Request): Promise<ApiResponse<SpaceSummary>> {
     const sessionResult = requireProviderSession(request, sessionResolver);
-    if (sessionResult instanceof NextResponse) {
-      return sessionResult;
-    }
+  if (sessionResult instanceof NextResponse) {
+    return sessionResult;
+  }
 
-    let payload: CreateSpaceBody;
-    try {
-      payload = await request.json();
-    } catch {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-    }
+  let payload: CreateSpaceBody;
+  try {
+    payload = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
 
     const title = payload.title?.trim();
     if (!title) {
@@ -197,7 +197,7 @@ export function createProviderSpacesPostHandler({
       const customError = validateCustomAvailability(sanitizedCustom);
       if (customError) {
         return badRequest(customError);
-      }
+  }
       customAvailability = sanitizedCustom;
     }
 
@@ -212,34 +212,34 @@ export function createProviderSpacesPostHandler({
     try {
       await ensureIndexes();
       const created = await createSpaceFn({
-        providerId: sessionResult.providerId,
+      providerId: sessionResult.providerId,
         title,
-        description: payload.description?.trim(),
+      description: payload.description?.trim(),
         address,
         city,
-        state: payload.state?.trim(),
-        zipCode: payload.zipCode?.trim(),
+      state: payload.state?.trim(),
+      zipCode: payload.zipCode?.trim(),
         coordinates,
-        hourlyRate: payload.hourlyRate,
-        dailyRate: payload.dailyRate,
+      hourlyRate: payload.hourlyRate,
+      dailyRate: payload.dailyRate,
         currency: (payload.currency ?? 'AUD').toUpperCase(),
-        capacity: payload.capacity,
+      capacity: payload.capacity,
         amenities,
         images,
         availabilityType,
         customAvailability,
-        isActive: payload.isActive ?? false,
-        status: 'pending',
-        verificationNotes: null,
-        ratingAverage: 0,
-        ratingCount: 0,
-      });
+      isActive: payload.isActive ?? false,
+      status: 'pending',
+      verificationNotes: null,
+      ratingAverage: 0,
+      ratingCount: 0,
+    });
 
-      return NextResponse.json({ data: serializeSpace(created) }, { status: 201 });
-    } catch (error) {
-      console.error('Failed to create provider space', error);
-      return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-    }
+    return NextResponse.json({ data: serializeSpace(created) }, { status: 201 });
+  } catch (error) {
+    console.error('Failed to create provider space', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
   };
 }
 

@@ -131,7 +131,7 @@ export default function NewSpacePage() {
       const capacity = Number(formData.capacity);
       if (Number.isNaN(capacity) || capacity <= 0) {
         newErrors.capacity = 'Capacity must be at least 1 vehicle';
-      }
+    }
     }
 
     if (!formData.description.trim()) newErrors.description = 'Description is required';

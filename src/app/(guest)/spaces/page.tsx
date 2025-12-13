@@ -331,11 +331,11 @@ export default function PublicSpacesPage() {
             <Button variant="outline" onClick={handleClearFilters}>
               Clear filters
             </Button>
-            {!isAuthenticated && (
-              <Link href="/register">
-                <Button variant="secondary">Create a free account</Button>
-              </Link>
-            )}
+          {!isAuthenticated && (
+            <Link href="/register">
+              <Button variant="secondary">Create a free account</Button>
+            </Link>
+          )}
           </div>
         </Card>
       )}
