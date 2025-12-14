@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Button from '@/components/ui/Button';
-import Card from '@/components/ui/Card';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import AvailableSpacesSection from '@/components/home/AvailableSpacesSection';
-import { useCurrentUser } from '@/features/auth/hooks';
-import { useAuthStore } from '@/stores/authStore';
+import { useState } from "react";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import AvailableSpacesSection from "@/components/home/AvailableSpacesSection";
+import { useCurrentUser } from "@/features/auth/hooks";
+import { useAuthStore } from "@/stores/authStore";
 
 export default function Home() {
   useCurrentUser();
   const { isAuthenticated, user } = useAuthStore();
-  const isProvider = user?.role === 'provider';
-  const isAdmin = user?.role === 'admin';
+  const isProvider = user?.role === "provider";
+  const isAdmin = user?.role === "admin";
   const router = useRouter();
-  const [cityQuery, setCityQuery] = useState('');
+  const [cityQuery, setCityQuery] = useState("");
 
   return (
     <div className="min-h-screen">
@@ -25,7 +25,7 @@ export default function Home() {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(135deg, rgba(0, 0, 0, 0.3) 0%, rgba(17, 24, 39, 0.25) 50%, rgba(15, 23, 42, 0.2) 100%)',
+              "linear-gradient(135deg, rgba(0, 0, 0, 0.3) 0%, rgba(17, 24, 39, 0.25) 50%, rgba(15, 23, 42, 0.2) 100%)",
           }}
         ></div>
         <div className="relative w-full text-center">
@@ -33,29 +33,35 @@ export default function Home() {
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6 leading-tight">
               Find Your Perfect
               <br />
-              <span style={{ color: '#ffffff' }}>Parking Space</span>
+              <span style={{ color: "#ffffff" }}>Parking Space</span>
             </h1>
             <p className="text-lg sm:text-xl text-white/90 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Discover convenient and affordable parking spaces across the city. Book instantly and park with confidence.
+              Discover convenient and affordable parking spaces across the city.
+              Book instantly and park with confidence.
             </p>
 
-            <div className="max-w-2xl mx-auto mb-8">
+            <div className="max-w-2xl mx-auto mb-8 flex flex-col items-center justify-center">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   const query = cityQuery.trim();
-                  router.push(query ? `/spaces?city=${encodeURIComponent(query)}` : '/spaces');
+                  router.push(
+                    query
+                      ? `/spaces?city=${encodeURIComponent(query)}`
+                      : "/spaces"
+                  );
                 }}
-                className="flex flex-col sm:flex-row gap-3 items-stretch"
+                className="flex flex-col sm:flex-row gap-4  justify-center"
               >
                 <input
                   type="text"
                   placeholder="Search by city..."
                   value={cityQuery}
                   onChange={(e) => setCityQuery(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                  className="flex-1 px-4 py-3 rounded-lg bg-white/10 border border-white/20 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
-                <div className="flex gap-3">
+
+                <div className="flex gap-4">
                   <Button type="submit" size="lg">
                     Search
                   </Button>
@@ -63,7 +69,7 @@ export default function Home() {
                     type="button"
                     variant="outline"
                     size="lg"
-                    onClick={() => router.push('/spaces')}
+                    onClick={() => router.push("/spaces")}
                   >
                     Filters
                   </Button>
@@ -119,28 +125,32 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
             {[
               {
-                icon: '🔒',
-                title: 'Secure & Safe',
+                icon: "🔒",
+                title: "Secure & Safe",
                 description:
-                  'All spaces are verified and monitored for your safety. Advanced security measures ensure peace of mind.',
+                  "All spaces are verified and monitored for your safety. Advanced security measures ensure peace of mind.",
               },
               {
-                icon: '💰',
-                title: 'Affordable Rates',
+                icon: "💰",
+                title: "Affordable Rates",
                 description:
-                  'Competitive prices with flexible payment options. Find the perfect space that fits your budget.',
+                  "Competitive prices with flexible payment options. Find the perfect space that fits your budget.",
               },
               {
-                icon: '⚡',
-                title: 'Instant Booking',
+                icon: "⚡",
+                title: "Instant Booking",
                 description:
-                  'Book your space in seconds, no waiting required. Real-time availability updates keep you informed.',
+                  "Book your space in seconds, no waiting required. Real-time availability updates keep you informed.",
               },
             ].map((feature, index) => (
               <Card key={index} hover className="p-6 text-center">
                 <div className="text-4xl mb-4">{feature.icon}</div>
-                <h3 className="text-xl font-bold text-white mb-3">{feature.title}</h3>
-                <p className="text-white/70 text-sm leading-relaxed">{feature.description}</p>
+                <h3 className="text-xl font-bold text-white mb-3">
+                  {feature.title}
+                </h3>
+                <p className="text-white/70 text-sm leading-relaxed">
+                  {feature.description}
+                </p>
               </Card>
             ))}
           </div>
@@ -157,18 +167,23 @@ export default function Home() {
               Ready to Get Started?
             </h2>
             <p className="text-base sm:text-lg text-white/80 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Join thousands of users who are already using ParkSpace to find and rent parking spaces.
+              Join thousands of users who are already using ParkSpace to find
+              and rent parking spaces.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               {!isAuthenticated && (
                 <Link href="/register">
-                  <Button size="lg" style={{ padding: '0.875rem 1.75rem' }}>
+                  <Button size="lg" style={{ padding: "0.875rem 1.75rem" }}>
                     Create Account
                   </Button>
                 </Link>
               )}
               <Link href="/contact">
-                <Button variant="outline" size="lg" style={{ padding: '0.875rem 1.75rem' }}>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  style={{ padding: "0.875rem 1.75rem" }}
+                >
                   Contact Us
                 </Button>
               </Link>

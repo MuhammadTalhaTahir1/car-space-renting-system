@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
 import Card from '@/components/ui/Card';
@@ -232,18 +231,31 @@ export default function EditSpacePage() {
     );
   };
 
-  const handleDeleteSpace = () => {
-    if (!spaceId) return;
+  const handleDeleteSpace = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
+    if (!spaceId) {
+      setShowDeleteConfirm(false);
+      return;
+    }
 
+    // Don't close confirmation immediately - let user see the loading state
     setGeneralError(null);
+    
     deleteSpaceMutation.mutate(spaceId, {
       onSuccess: () => {
+        // Only navigate after successful deletion
         router.push('/provider/spaces');
       },
       onError: (error) => {
         setGeneralError(
           error instanceof Error ? error.message : 'Failed to delete space. Please try again.',
         );
+        // Keep confirmation open on error so user can retry
+        setShowDeleteConfirm(true);
       },
     });
   };
@@ -276,12 +288,20 @@ export default function EditSpacePage() {
       ) : (
         <div className="min-h-screen py-8 sm:py-12 lg:py-16 px-6 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 w-full">
           <div className="mb-8 sm:mb-12">
-            <Link
-              href="/provider/spaces"
+            <button
+              type="button"
+              onClick={(e) => {
+                if (deleteSpaceMutation.isPending || showDeleteConfirm) {
+                  e.preventDefault();
+                  return;
+                }
+                router.push('/provider/spaces');
+              }}
               className="inline-flex items-center text-blue-300 hover:text-blue-400 mb-4 transition-colors"
+              disabled={deleteSpaceMutation.isPending}
             >
               ← Back to Spaces
-            </Link>
+            </button>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2">
               Edit Parking Space
             </h1>
@@ -290,7 +310,17 @@ export default function EditSpacePage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <form 
+            onSubmit={(e) => {
+              // Prevent form submission if delete is in progress
+              if (deleteSpaceMutation.isPending || showDeleteConfirm) {
+                e.preventDefault();
+                return;
+              }
+              handleSubmit(e);
+            }} 
+            className="space-y-8"
+          >
             {generalError && (
               <Card className="p-4 border-red-500/40 bg-red-500/10 text-red-100 text-sm">
                 {generalError}
@@ -476,16 +506,21 @@ export default function EditSpacePage() {
                   >
                     {updateSpaceMutation.isPending ? 'Saving...' : 'Save Changes'}
                   </Button>
-                  <Link href="/provider/spaces">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="lg"
-                      disabled={updateSpaceMutation.isPending}
-                    >
-                      Cancel
-                    </Button>
-                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    disabled={updateSpaceMutation.isPending || deleteSpaceMutation.isPending}
+                    onClick={(e) => {
+                      if (deleteSpaceMutation.isPending || showDeleteConfirm) {
+                        e.preventDefault();
+                        return;
+                      }
+                      router.push('/provider/spaces');
+                    }}
+                  >
+                    Cancel
+                  </Button>
                 </div>
               </div>
 
@@ -551,14 +586,17 @@ export default function EditSpacePage() {
                   <h3 className="text-lg font-bold text-white mb-4">Actions</h3>
                   <div className="space-y-3">
                     <Button
+                      type="button"
                       variant="outline"
                       fullWidth
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         toggleActivation.mutate({
                           spaceId: space.id,
                           isActive: !space.isActive,
-                        })
-                      }
+                        });
+                      }}
                       disabled={toggleActivation.isPending}
                       style={{
                         background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.1) 100%)',
@@ -574,9 +612,14 @@ export default function EditSpacePage() {
                         : 'Activate Space'}
                     </Button>
                     <Button
+                      type="button"
                       variant="outline"
                       fullWidth
-                      onClick={() => setShowDeleteConfirm((prev) => !prev)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowDeleteConfirm((prev) => !prev);
+                      }}
                       disabled={deleteSpaceMutation.isPending}
                       style={{
                         background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.1) 100%)',
@@ -590,15 +633,26 @@ export default function EditSpacePage() {
                     {showDeleteConfirm && (
                       <div className="border border-red-500/40 bg-red-500/10 rounded-lg p-4 space-y-3">
                         <p className="text-sm text-red-100">
-                          This will remove the listing from your dashboard. You cannot undo this action.
+                          {deleteSpaceMutation.isPending 
+                            ? 'Deleting space... Please wait.'
+                            : 'This will remove the listing from your dashboard. You cannot undo this action.'}
                         </p>
-                        <div className="flex flex-col sm:flex-row gap-3">
+                        {deleteSpaceMutation.isPending && (
+                          <div className="flex items-center justify-center py-2">
+                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-red-300"></div>
+                          </div>
+                        )}
+                        <div className="flex flex-col sm:flex-row gap-4">
                           <Button
                             type="button"
                             variant="outline"
                             className="flex-1 border-white/30 text-white"
                             disabled={deleteSpaceMutation.isPending}
-                            onClick={() => setShowDeleteConfirm(false)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setShowDeleteConfirm(false);
+                            }}
                           >
                             Keep Listing
                           </Button>
@@ -606,7 +660,11 @@ export default function EditSpacePage() {
                             type="button"
                             className="flex-1 bg-red-600 hover:bg-red-500 text-white"
                             disabled={deleteSpaceMutation.isPending}
-                            onClick={handleDeleteSpace}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDeleteSpace(e);
+                            }}
                           >
                             {deleteSpaceMutation.isPending ? 'Deleting...' : 'Confirm Delete'}
                           </Button>

@@ -30,6 +30,13 @@ function SpaceCard({ entry }: { entry: PendingSpace }) {
     });
   };
 
+  const handleReject = (status: 'approved' | 'rejected') => {
+    mutation.mutate({
+      spaceId: entry.space.id,
+      status,
+      isActive: status === 'approved' ? entry.space.isActive : false,
+    });
+  };
   return (
     <Card className="p-6 space-y-5">
       <div className="flex items-start justify-between gap-4">
@@ -93,12 +100,12 @@ function SpaceCard({ entry }: { entry: PendingSpace }) {
         <div className="text-xs text-white/60">
           Approve the space to make it available to guests. Reject with notes if details look suspicious or incomplete.
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           <Button
             variant="outline"
             className="border-red-500/40 text-red-200 hover:bg-red-500/10"
             disabled={mutation.isPending}
-            onClick={() => handleUpdate('rejected')}
+            onClick={() => handleReject('rejected')}
           >
             {mutation.isPending ? 'Processing...' : 'Reject'}
           </Button>

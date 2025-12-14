@@ -92,7 +92,7 @@ export default function PendingProvidersPage() {
                   <div className="text-xs text-white/60">
                     Approve the provider to allow listings, or reject if details look suspicious.
                   </div>
-                  <div className="flex gap-3">
+                  <div className="flex items-center gap-4">
                     <Button
                       variant="outline"
                       className="border-red-500/40 text-red-200 hover:bg-red-500/10"

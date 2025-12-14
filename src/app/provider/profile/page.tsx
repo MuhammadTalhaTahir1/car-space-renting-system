@@ -1,36 +1,120 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { AuthGuard } from '@/components/AuthGuard';
-import { useProviderProfile } from '@/features/provider/hooks';
+import { useProviderProfile, useUpdateProviderProfile } from '@/features/provider/hooks';
 import { ProviderPendingNotice } from '@/components/ProviderPendingNotice';
 import { useLogout } from '@/features/auth/hooks';
+import { useAuthStore } from '@/stores/authStore';
+import { useCurrentUser } from '@/features/auth/hooks';
 
 export default function ProviderProfilePage() {
   const router = useRouter();
+  const { data, isLoading, isError } = useProviderProfile();
+  const updateProfileMutation = useUpdateProviderProfile();
+  const logoutMutation = useLogout();
+  const { user } = useAuthStore();
+  useCurrentUser();
+  
   const [formData, setFormData] = useState({
-    companyName: 'ABC Parking Inc.',
-    contactName: 'John Doe',
-    email: 'john@abcparking.com',
-    phone: '+1 (555) 123-4567',
-    address: '123 Main Street',
-    city: 'New York',
-    state: 'NY',
-    zipCode: '10001',
-    businessType: 'company',
-    bankAccount: '**** **** **** 1234',
-    taxId: '12-3456789',
+    companyName: '',
+    contactName: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    zipCode: '',
+    businessType: 'company' as 'individual' | 'company',
+    bankAccount: '',
+    taxId: '',
   });
 
   const [isEditing, setIsEditing] = useState(false);
-  const { data, isLoading, isError } = useProviderProfile();
-  const logoutMutation = useLogout();
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const status = data?.profile.status;
+
+  // Initialize form data from fetched profile
+  useEffect(() => {
+    if (data?.profile) {
+      const profile = data.profile;
+      setFormData({
+        companyName: profile.businessName || '',
+        contactName: profile.contactName || '',
+        email: user?.email || '',
+        phone: profile.phone || '',
+        address: profile.address || '',
+        city: profile.city || '',
+        state: profile.state || '',
+        zipCode: profile.zipCode || '',
+        businessType: profile.businessType || 'company',
+        bankAccount: profile.bankAccountLast4 ? `**** **** **** ${profile.bankAccountLast4}` : '',
+        taxId: profile.taxId || '',
+      });
+    }
+  }, [data?.profile, user?.email]);
+
+  const handleSave = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.companyName?.trim()) {
+      newErrors.companyName = 'Company/Name is required';
+    }
+    if (!formData.contactName?.trim()) {
+      newErrors.contactName = 'Contact name is required';
+    }
+    if (!formData.phone?.trim()) {
+      newErrors.phone = 'Phone is required';
+    }
+    if (!formData.address?.trim()) {
+      newErrors.address = 'Address is required';
+    }
+    if (!formData.city?.trim()) {
+      newErrors.city = 'City is required';
+    }
+    if (!formData.state?.trim()) {
+      newErrors.state = 'State is required';
+    }
+    if (!formData.zipCode?.trim()) {
+      newErrors.zipCode = 'Zip code is required';
+    }
+    if (!formData.taxId?.trim()) {
+      newErrors.taxId = 'Tax ID is required';
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length === 0) {
+      updateProfileMutation.mutate(
+        {
+          businessName: formData.companyName.trim(),
+          contactName: formData.contactName.trim(),
+          phone: formData.phone.trim(),
+          address: formData.address.trim(),
+          city: formData.city.trim(),
+          state: formData.state.trim(),
+          zipCode: formData.zipCode.trim(),
+          taxId: formData.taxId.trim(),
+          businessType: formData.businessType,
+        },
+        {
+          onSuccess: () => {
+            setIsEditing(false);
+            setErrors({});
+          },
+          onError: (error) => {
+            console.error('Failed to update profile:', error);
+            setErrors({ general: error instanceof Error ? error.message : 'Failed to update profile' });
+          },
+        }
+      );
+    }
+  };
 
   if (isLoading) {
     return (
@@ -115,6 +199,11 @@ export default function ProviderProfilePage() {
           {/* Company Information */}
           <Card className="p-6">
             <h2 className="text-xl font-bold text-white mb-6">Company Information</h2>
+            {errors.general && (
+              <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                {errors.general}
+              </div>
+            )}
             <div className="space-y-4">
               <div>
                 <label className="block text-white/95 text-sm font-semibold mb-2">
@@ -151,11 +240,12 @@ export default function ProviderProfilePage() {
               </div>
 
               <Input
-                label={formData.businessType === 'company' ? 'Company Name' : 'Full Name'}
+                label={formData.businessType === 'company' ? 'Personal Name' : 'Full Name'}
                 type="text"
                 value={formData.companyName}
                 onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                 disabled={!isEditing}
+                error={errors.companyName}
               />
 
               <Input
@@ -164,6 +254,7 @@ export default function ProviderProfilePage() {
                 value={formData.contactName}
                 onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
                 disabled={!isEditing}
+                error={errors.contactName}
               />
 
               <Input
@@ -171,7 +262,8 @@ export default function ProviderProfilePage() {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                disabled={!isEditing}
+                disabled={true}
+                error={errors.email}
               />
 
               <Input
@@ -180,6 +272,7 @@ export default function ProviderProfilePage() {
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 disabled={!isEditing}
+                error={errors.phone}
               />
             </div>
           </Card>
@@ -194,6 +287,7 @@ export default function ProviderProfilePage() {
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                 disabled={!isEditing}
+                error={errors.address}
               />
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -203,6 +297,7 @@ export default function ProviderProfilePage() {
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                   disabled={!isEditing}
+                  error={errors.city}
                 />
 
                 <Input
@@ -211,6 +306,7 @@ export default function ProviderProfilePage() {
                   value={formData.state}
                   onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                   disabled={!isEditing}
+                  error={errors.state}
                 />
 
                 <Input
@@ -219,6 +315,7 @@ export default function ProviderProfilePage() {
                   value={formData.zipCode}
                   onChange={(e) => setFormData({ ...formData, zipCode: e.target.value })}
                   disabled={!isEditing}
+                  error={errors.zipCode}
                 />
               </div>
             </div>
@@ -233,7 +330,8 @@ export default function ProviderProfilePage() {
                 type="text"
                 value={formData.bankAccount}
                 onChange={(e) => setFormData({ ...formData, bankAccount: e.target.value })}
-                disabled={!isEditing}
+                disabled={true}
+                error={errors.bankAccount}
               />
 
               <Input
@@ -242,6 +340,7 @@ export default function ProviderProfilePage() {
                 value={formData.taxId}
                 onChange={(e) => setFormData({ ...formData, taxId: e.target.value })}
                 disabled={!isEditing}
+                error={errors.taxId}
               />
 
               <div className="bg-blue-500/20 border-2 border-blue-400/30 rounded-lg p-4 backdrop-blur-sm">
@@ -255,8 +354,40 @@ export default function ProviderProfilePage() {
 
           {isEditing && (
             <div className="flex gap-4">
-              <Button variant="secondary" size="lg">Save Changes</Button>
-              <Button variant="outline" size="lg" onClick={() => setIsEditing(false)}>
+              <Button 
+                variant="secondary" 
+                size="lg"
+                onClick={handleSave}
+                disabled={updateProfileMutation.isPending}
+              >
+                {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </Button>
+              <Button 
+                variant="outline" 
+                size="lg" 
+                onClick={() => {
+                  setIsEditing(false);
+                  setErrors({});
+                  // Reset form data to original values
+                  if (data?.profile) {
+                    const profile = data.profile;
+                    setFormData({
+                      companyName: profile.businessName || '',
+                      contactName: profile.contactName || '',
+                      email: user?.email || '',
+                      phone: profile.phone || '',
+                      address: profile.address || '',
+                      city: profile.city || '',
+                      state: profile.state || '',
+                      zipCode: profile.zipCode || '',
+                      businessType: profile.businessType || 'company',
+                      bankAccount: profile.bankAccountLast4 ? `**** **** **** ${profile.bankAccountLast4}` : '',
+                      taxId: profile.taxId || '',
+                    });
+                  }
+                }}
+                disabled={updateProfileMutation.isPending}
+              >
                 Cancel
               </Button>
             </div>

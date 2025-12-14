@@ -1,65 +1,65 @@
-'use client';
+"use client";
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import { AuthGuard } from '@/components/AuthGuard';
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
+import { AuthGuard } from "@/components/AuthGuard";
 import {
   useProviderProfile,
   useProviderSpaces,
   useToggleProviderSpaceActivation,
-} from '@/features/provider/hooks';
-import { ProviderPendingNotice } from '@/components/ProviderPendingNotice';
-import { useLogout } from '@/features/auth/hooks';
-import type { ProviderSpaceSummary } from '@/features/provider/api';
+} from "@/features/provider/hooks";
+import { ProviderPendingNotice } from "@/components/ProviderPendingNotice";
+import { useLogout } from "@/features/auth/hooks";
+import type { ProviderSpaceSummary } from "@/features/provider/api";
 
-type FilterKey = 'all' | 'active' | 'pending' | 'inactive';
+type FilterKey = "all" | "active" | "pending" | "inactive";
 
 function getStatusMeta(space: ProviderSpaceSummary) {
   if (!space.isActive) {
     return {
-      label: 'Inactive',
-      bg: 'rgba(148, 163, 184, 0.2)',
-      color: '#cbd5f5',
+      label: "Inactive",
+      bg: "rgba(148, 163, 184, 0.2)",
+      color: "#cbd5f5",
     };
   }
 
   switch (space.status) {
-    case 'approved':
+    case "approved":
       return {
-        label: 'Active',
-        bg: 'rgba(34, 197, 94, 0.2)',
-        color: '#86efac',
+        label: "Active",
+        bg: "rgba(34, 197, 94, 0.2)",
+        color: "#86efac",
       };
-    case 'pending':
+    case "pending":
       return {
-        label: 'Pending approval',
-        bg: 'rgba(251, 191, 36, 0.2)',
-        color: '#fde047',
+        label: "Pending approval",
+        bg: "rgba(251, 191, 36, 0.2)",
+        color: "#fde047",
       };
-    case 'rejected':
+    case "rejected":
       return {
-        label: 'Rejected',
-        bg: 'rgba(239, 68, 68, 0.2)',
-        color: '#fca5a5',
+        label: "Rejected",
+        bg: "rgba(239, 68, 68, 0.2)",
+        color: "#fca5a5",
       };
     default:
       return {
         label: space.status,
-        bg: 'rgba(148, 163, 184, 0.2)',
-        color: '#cbd5f5',
+        bg: "rgba(148, 163, 184, 0.2)",
+        color: "#cbd5f5",
       };
   }
 }
 
 function formatCurrency(value: number, currency: string) {
   try {
-    return new Intl.NumberFormat('en-AU', {
-      style: 'currency',
+    return new Intl.NumberFormat("en-AU", {
+      style: "currency",
       currency,
       minimumFractionDigits: 0,
     }).format(value);
@@ -69,7 +69,7 @@ function formatCurrency(value: number, currency: string) {
 }
 
 export default function SpacesPage() {
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [filter, setFilter] = useState<FilterKey>("all");
   const router = useRouter();
   const { data, isLoading, isError } = useProviderProfile();
   const spacesQuery = useProviderSpaces();
@@ -81,35 +81,40 @@ export default function SpacesPage() {
 
   const filteredSpaces = useMemo(() => {
     switch (filter) {
-      case 'active':
-        return spaces.filter((space) => space.status === 'approved' && space.isActive);
-      case 'pending':
-        return spaces.filter((space) => space.status === 'pending');
-      case 'inactive':
+      case "active":
+        return spaces.filter(
+          (space) => space.status === "approved" && space.isActive
+        );
+      case "pending":
+        return spaces.filter((space) => space.status === "pending");
+      case "inactive":
         return spaces.filter((space) => !space.isActive);
       default:
         return spaces;
     }
   }, [spaces, filter]);
 
-  const filterTabs: Array<{ key: FilterKey; label: string; count: number }> = useMemo(() => {
-    const counts: Record<FilterKey, number> = {
-      all: spaces.length,
-      active: spaces.filter((space) => space.status === 'approved' && space.isActive).length,
-      pending: spaces.filter((space) => space.status === 'pending').length,
-      inactive: spaces.filter((space) => !space.isActive).length,
-    };
+  const filterTabs: Array<{ key: FilterKey; label: string; count: number }> =
+    useMemo(() => {
+      const counts: Record<FilterKey, number> = {
+        all: spaces.length,
+        active: spaces.filter(
+          (space) => space.status === "approved" && space.isActive
+        ).length,
+        pending: spaces.filter((space) => space.status === "pending").length,
+        inactive: spaces.filter((space) => !space.isActive).length,
+      };
 
-    return [
-      { key: 'all', label: 'All Spaces', count: counts.all },
-      { key: 'active', label: 'Active', count: counts.active },
-      { key: 'pending', label: 'Pending', count: counts.pending },
-      { key: 'inactive', label: 'Inactive', count: counts.inactive },
-    ];
-  }, [spaces]);
+      return [
+        { key: "all", label: "All Spaces", count: counts.all },
+        { key: "active", label: "Active", count: counts.active },
+        { key: "pending", label: "Pending", count: counts.pending },
+        { key: "inactive", label: "Inactive", count: counts.inactive },
+      ];
+    }, [spaces]);
 
   return (
-    <AuthGuard allowedRoles={['provider']}>
+    <AuthGuard allowedRoles={["provider"]}>
       {isLoading ? (
         <div className="min-h-screen flex items-center justify-center text-white/80">
           Loading provider spaces...
@@ -118,10 +123,12 @@ export default function SpacesPage() {
         <div className="min-h-screen flex items-center justify-center text-white/80">
           Unable to load provider profile. Please try again later.
         </div>
-      ) : status !== 'approved' ? (
+      ) : status !== "approved" ? (
         <ProviderPendingNotice
           onLogout={() =>
-            logoutMutation.mutate(undefined, { onSuccess: () => router.push('/') })
+            logoutMutation.mutate(undefined, {
+              onSuccess: () => router.push("/"),
+            })
           }
           isLoggingOut={logoutMutation.isPending}
         />
@@ -157,8 +164,8 @@ export default function SpacesPage() {
                 onClick={() => setFilter(tab.key)}
                 className={`p-2 px-6 py-3 rounded-lg font-semibold text-sm whitespace-nowrap transition-all ${
                   filter === tab.key
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-white/10 text-white/70 hover:bg-white/15'
+                    ? "bg-blue-500 text-white"
+                    : "bg-white/10 text-white/70 hover:bg-white/15"
                 }`}
               >
                 {tab.label} ({tab.count})
@@ -203,7 +210,9 @@ export default function SpacesPage() {
                             {space.title}
                           </h3>
                           <p className="text-sm text-white/60">
-                            {[space.city, space.state].filter(Boolean).join(', ') || 'Location TBD'}
+                            {[space.city, space.state]
+                              .filter(Boolean)
+                              .join(", ") || "Location TBD"}
                           </p>
                         </div>
                         <span
@@ -219,46 +228,63 @@ export default function SpacesPage() {
 
                       <div className="grid grid-cols-2 gap-4 mb-4">
                         <div>
-                          <div className="text-xs text-white/60 mb-1">Hourly rate</div>
+                          <div className="text-xs text-white/60 mb-1">
+                            Hourly rate
+                          </div>
                           <div className="text-lg font-bold text-white">
                             {formatCurrency(space.hourlyRate, space.currency)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs text-white/60 mb-1">Created</div>
+                          <div className="text-xs text-white/60 mb-1">
+                            Created
+                          </div>
                           <div className="text-sm font-medium text-white/80">
-                            {new Date(space.createdAt).toLocaleDateString('en-AU', {
-                              month: 'short',
-                              day: 'numeric',
-                            })}
+                            {new Date(space.createdAt).toLocaleDateString(
+                              "en-AU",
+                              {
+                                month: "short",
+                                day: "numeric",
+                              }
+                            )}
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-white/10">
-                        <Link href={`/provider/spaces/${space.id}`} className="sm:flex-1">
+                      <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t border-white/10">
+                        <Link
+                          href={`/provider/spaces/${space.id}`}
+                          className="flex sm:flex-1"
+                        >
                           <Button variant="outline" fullWidth size="sm">
                             View Details
                           </Button>
                         </Link>
-                        <Link href={`/provider/spaces/${space.id}/edit`} className="sm:flex-1">
+
+                        <Link
+                          href={`/provider/spaces/${space.id}/edit`}
+                          className="flex sm:flex-1"
+                        >
                           <Button variant="outline" fullWidth size="sm">
                             Edit
                           </Button>
                         </Link>
+
                         <button
-                          className="sm:flex-1 px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
+                          className="flex sm:flex-1 items-center justify-center px-4 py-2 rounded-lg text-sm font-medium text-white transition-all"
                           style={{
                             background: space.isActive
-                              ? 'linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.2) 100%)'
-                              : 'linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(22, 163, 74, 0.2) 100%)',
+                              ? "linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.2) 100%)"
+                              : "linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(22, 163, 74, 0.2) 100%)",
                             border: `1px solid ${
                               space.isActive
-                                ? 'rgba(239, 68, 68, 0.3)'
-                                : 'rgba(34, 197, 94, 0.3)'
+                                ? "rgba(239, 68, 68, 0.3)"
+                                : "rgba(34, 197, 94, 0.3)"
                             }`,
                             opacity: toggleActivation.isPending ? 0.6 : 1,
-                            cursor: toggleActivation.isPending ? 'wait' : 'pointer',
+                            cursor: toggleActivation.isPending
+                              ? "wait"
+                              : "pointer",
                           }}
                           disabled={toggleActivation.isPending}
                           onClick={() =>
@@ -269,10 +295,10 @@ export default function SpacesPage() {
                           }
                         >
                           {toggleActivation.isPending
-                            ? 'Processing...'
+                            ? "Processing..."
                             : space.isActive
-                            ? 'Deactivate'
-                            : 'Activate'}
+                            ? "Deactivate"
+                            : "Activate"}
                         </button>
                       </div>
                     </Card>
@@ -283,9 +309,11 @@ export default function SpacesPage() {
               {filteredSpaces.length === 0 && (
                 <Card className="p-12 text-center mt-10">
                   <div className="text-5xl mb-4">🚗</div>
-                  <h3 className="text-xl font-bold text-white mb-2">No spaces found</h3>
+                  <h3 className="text-xl font-bold text-white mb-2">
+                    No spaces found
+                  </h3>
                   <p className="text-white/70 mb-6">
-                    {filter === 'all'
+                    {filter === "all"
                       ? "You haven't listed any parking spaces yet."
                       : `No ${filter} spaces found.`}
                   </p>
@@ -301,4 +329,3 @@ export default function SpacesPage() {
     </AuthGuard>
   );
 }
-

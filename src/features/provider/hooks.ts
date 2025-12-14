@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
   fetchProviderProfile,
+  updateProviderProfile,
   fetchProviderSpace,
   fetchProviderSpaces,
   createProviderSpace,
@@ -14,6 +15,7 @@ import {
   ProviderSpace,
   ProviderSpaceSummary,
   ToggleSpaceActivationPayload,
+  UpdateProviderProfilePayload,
 } from './api';
 
 const PROVIDER_PROFILE_QUERY_KEY = ['provider-profile'];
@@ -25,6 +27,17 @@ export function useProviderProfile() {
     queryKey: PROVIDER_PROFILE_QUERY_KEY,
     queryFn: fetchProviderProfile,
     retry: false,
+  });
+}
+
+export function useUpdateProviderProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateProviderProfilePayload) => updateProviderProfile(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: PROVIDER_PROFILE_QUERY_KEY });
+    },
   });
 }
 

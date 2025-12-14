@@ -133,14 +133,14 @@ export default function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/provider/register" className="text-gray-300 transition-colors text-sm font-medium inline-block" onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'} onMouseLeave={(e) => e.currentTarget.style.color = '#d1d5db'}>
+                    <Link href="/register" className="text-gray-300 transition-colors text-sm font-medium inline-block" onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'} onMouseLeave={(e) => e.currentTarget.style.color = '#d1d5db'}>
                       Become a Provider
                     </Link>
                   </li>
                 </>
               ) : (
                 <li>
-                  <Link href="/provider/register" className="text-gray-300 transition-colors text-sm font-medium inline-block" onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'} onMouseLeave={(e) => e.currentTarget.style.color = '#d1d5db'}>
+                  <Link href="/register" className="text-gray-300 transition-colors text-sm font-medium inline-block" onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'} onMouseLeave={(e) => e.currentTarget.style.color = '#d1d5db'}>
                     Become a Provider
                   </Link>
                 </li>

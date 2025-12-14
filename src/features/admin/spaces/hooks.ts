@@ -8,6 +8,7 @@ import {
   updateSpaceStatus,
   fetchAdminLiveSpaces,
   updateAdminSpace,
+  fetchAllSpacesCount,
   PendingSpace,
   UpdateSpaceStatusPayload,
   AdminSpaceDetailResponse,
@@ -84,6 +85,16 @@ export function useAdminSpaceQuickAction() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'spaces', 'live'] });
     },
+  });
+}
+
+const ALL_SPACES_COUNT_QUERY_KEY = ['admin', 'spaces', 'count'];
+
+export function useAllSpacesCount() {
+  return useQuery({
+    queryKey: ALL_SPACES_COUNT_QUERY_KEY,
+    queryFn: fetchAllSpacesCount,
+    retry: false,
   });
 }
 

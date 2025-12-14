@@ -213,6 +213,14 @@ export function updateAdminSpace(spaceId: string, payload: UpdateAdminSpacePaylo
   });
 }
 
+type SpacesCountResponse = {
+  total: number;
+};
+
+export function fetchAllSpacesCount() {
+  return apiFetch<SpacesCountResponse>('/api/admin/spaces/count');
+}
+
 export type {
   PendingSpace,
   UpdateSpaceStatusPayload,

@@ -110,8 +110,27 @@ export type ToggleSpaceActivationPayload = {
   isActive: boolean;
 };
 
+export type UpdateProviderProfilePayload = {
+  businessName?: string;
+  contactName?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+  taxId?: string;
+  businessType?: 'individual' | 'company';
+};
+
 export function fetchProviderProfile() {
   return apiFetch<ProviderProfileResponse>('/api/provider/profile');
+}
+
+export function updateProviderProfile(payload: UpdateProviderProfilePayload) {
+  return apiFetch<ProviderProfileResponse>('/api/provider/profile', {
+    method: 'PATCH',
+    body: payload,
+  });
 }
 
 export function fetchProviderSpaces() {

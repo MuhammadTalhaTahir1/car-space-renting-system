@@ -18,23 +18,36 @@ export default function LoginPage() {
   const router = useRouter();
   const loginMutation = useLogin();
 
+  const validateEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Validation
     const newErrors: { email?: string; password?: string } = {};
-    if (!formData.email) {
+    const trimmedEmail = formData.email.trim();
+    
+    if (!trimmedEmail) {
       newErrors.email = 'Email is required';
+    } else if (!validateEmail(trimmedEmail)) {
+      newErrors.email = 'Please enter a valid email address';
     }
+    
     if (!formData.password) {
       newErrors.password = 'Password is required';
+    } else if (formData.password.length < 1) {
+      newErrors.password = 'Password cannot be empty';
     }
+    
     setErrors(newErrors);
     
     if (Object.keys(newErrors).length === 0) {
       setGeneralError(null);
       loginMutation.mutate(
         {
-          email: formData.email.trim(),
+          email: trimmedEmail,
           password: formData.password,
         },
         {
@@ -118,25 +131,12 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 pt-6 border-t border-white/20">
-            <p className="text-white/80 text-center text-sm mb-4">
+            <p className="text-white/80 text-center text-sm">
               Don&apos;t have an account?{' '}
               <Link href="/register" className="text-white font-semibold hover:underline">
                 Register here
               </Link>
             </p>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Link href="/provider/register">
-                <Button variant="outline" fullWidth size="md">
-                  Provider
-                </Button>
-              </Link>
-              <Link href="/admin/login">
-                <Button variant="outline" fullWidth size="md">
-                  Admin
-                </Button>
-              </Link>
-            </div>
           </div>
         </Card>
       </div>

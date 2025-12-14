@@ -118,7 +118,7 @@ export default function AdminLoginPage() {
               {loginMutation.isPending ? 'Signing In...' : 'Sign In as Admin'}
             </Button>
           </form>
-
+{/* 
           <div className="mt-12 text-center">
             <Link
               href="/login"
@@ -126,7 +126,7 @@ export default function AdminLoginPage() {
             >
               ← Back to User Login
             </Link>
-          </div>
+          </div> */}
 
           <div className="mt-12 pt-12 border-t-2 border-white/20">
             <div className="bg-red-500/20 border-2 border-red-400/30 rounded-2xl p-6 backdrop-blur-sm">

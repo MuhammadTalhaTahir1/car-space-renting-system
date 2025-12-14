@@ -1,38 +1,49 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import { AuthGuard } from '@/components/AuthGuard';
-import { useAdminLiveSpaces, useAdminSpaceQuickAction } from '@/features/admin/spaces/hooks';
-import { buildAdminLiveQuery, parseAdminLiveFilters } from '@/features/admin/spaces/filter-utils';
+import Card from "@/components/ui/Card";
+import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
+import { AuthGuard } from "@/components/AuthGuard";
+import {
+  useAdminLiveSpaces,
+  useAdminSpaceQuickAction,
+} from "@/features/admin/spaces/hooks";
+import {
+  buildAdminLiveQuery,
+  parseAdminLiveFilters,
+} from "@/features/admin/spaces/filter-utils";
 
 const statusOptions = [
-  { value: undefined, label: 'All statuses' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'archived', label: 'Archived' },
+  { value: undefined, label: "All statuses" },
+  { value: "approved", label: "Approved" },
+  { value: "archived", label: "Archived" },
 ];
 
 export default function AdminLiveSpacesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const parsed = useMemo(() => parseAdminLiveFilters(searchParams), [searchParams]);
-  const [city, setCity] = useState(parsed.city ?? '');
-  const [state, setState] = useState(parsed.state ?? '');
-  const [status, setStatus] = useState<'approved' | 'archived' | undefined>(parsed.status);
-  const [providerQuery, setProviderQuery] = useState(parsed.provider ?? '');
-  const [search, setSearch] = useState(parsed.search ?? '');
+  const parsed = useMemo(
+    () => parseAdminLiveFilters(searchParams),
+    [searchParams]
+  );
+  const [city, setCity] = useState(parsed.city ?? "");
+  const [state, setState] = useState(parsed.state ?? "");
+  const [status, setStatus] = useState<"approved" | "archived" | undefined>(
+    parsed.status
+  );
+  const [providerQuery, setProviderQuery] = useState(parsed.provider ?? "");
+  const [search, setSearch] = useState(parsed.search ?? "");
 
   useEffect(() => {
-    setCity(parsed.city ?? '');
-    setState(parsed.state ?? '');
+    setCity(parsed.city ?? "");
+    setState(parsed.state ?? "");
     setStatus(parsed.status);
-    setProviderQuery(parsed.provider ?? '');
-    setSearch(parsed.search ?? '');
+    setProviderQuery(parsed.provider ?? "");
+    setSearch(parsed.search ?? "");
   }, [parsed]);
 
   const filters = useMemo(
@@ -45,7 +56,7 @@ export default function AdminLiveSpacesPage() {
       search: parsed.search,
       pageSize: 10,
     }),
-    [parsed],
+    [parsed]
   );
 
   const { data, isLoading, isError } = useAdminLiveSpaces(filters);
@@ -67,11 +78,11 @@ export default function AdminLiveSpacesPage() {
   };
 
   const handleReset = () => {
-    router.push('/admin/spaces/live');
+    router.push("/admin/spaces/live");
   };
 
   return (
-    <AuthGuard allowedRoles={['admin']}>
+    <AuthGuard allowedRoles={["admin"]}>
       <div className="min-h-screen py-8 sm:py-12 lg:py-16 px-6 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 w-full space-y-8">
         <div className="flex flex-col gap-3">
           <Link
@@ -82,19 +93,28 @@ export default function AdminLiveSpacesPage() {
           </Link>
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">Live Spaces</h1>
+              <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">
+                Live Spaces
+              </h1>
               <p className="text-white/70 max-w-3xl">
-                Browse and correct active or archived listings. Use the filters below to narrow by location, status, or provider.
+                Browse and correct active or archived listings. Use the filters
+                below to narrow by location, status, or provider.
               </p>
             </div>
             <div className="text-sm text-white/60">
-              <span className="font-semibold text-white">{pagination?.total ?? 0}</span> total spaces
+              <span className="font-semibold text-white">
+                {pagination?.total ?? 0}
+              </span>{" "}
+              total spaces
             </div>
           </div>
         </div>
 
         <Card className="p-6 bg-white/5 border border-white/10">
-          <form onSubmit={handleApplyFilters} className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+          <form
+            onSubmit={handleApplyFilters}
+            className="grid grid-cols-1 lg:grid-cols-4 gap-4"
+          >
             <Input
               label="City"
               placeholder="e.g., Sydney"
@@ -122,18 +142,28 @@ export default function AdminLiveSpacesPage() {
             <div className="lg:col-span-2">
               <label className="block text-sm text-white/70 mb-1">Status</label>
               <select
-                value={status ?? ''}
-                onChange={(e) => setStatus(e.target.value ? (e.target.value as 'approved' | 'archived') : undefined)}
+                value={status ?? ""}
+                onChange={(e) =>
+                  setStatus(
+                    e.target.value
+                      ? (e.target.value as "approved" | "archived")
+                      : undefined
+                  )
+                }
                 className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
               >
                 {statusOptions.map((option) => (
-                  <option key={option.label} value={option.value ?? ''} className="bg-slate-900">
+                  <option
+                    key={option.label}
+                    value={option.value ?? ""}
+                    className="bg-slate-900"
+                  >
                     {option.label}
                   </option>
                 ))}
               </select>
             </div>
-            <div className="flex items-end gap-3">
+            <div className="flex items-end gap-4">
               <Button type="submit">Apply</Button>
               <Button type="button" variant="outline" onClick={handleReset}>
                 Reset
@@ -146,9 +176,13 @@ export default function AdminLiveSpacesPage() {
           {isLoading ? (
             <div className="p-6 text-white/70">Loading spaces…</div>
           ) : isError ? (
-            <div className="p-6 text-red-200">Failed to load spaces. Please try again later.</div>
+            <div className="p-6 text-red-200">
+              Failed to load spaces. Please try again later.
+            </div>
           ) : spaces.length === 0 ? (
-            <div className="p-6 text-white/70">No spaces match the selected filters.</div>
+            <div className="p-6 text-white/70">
+              No spaces match the selected filters.
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm text-left text-white/80">
@@ -160,7 +194,9 @@ export default function AdminLiveSpacesPage() {
                     <th className="px-4 py-3 font-semibold">Provider</th>
                     <th className="px-4 py-3 font-semibold">Status</th>
                     <th className="px-4 py-3 font-semibold">Updated</th>
-                    <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                    <th className="px-4 py-3 font-semibold text-right">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -168,18 +204,26 @@ export default function AdminLiveSpacesPage() {
                     <tr
                       key={entry.space.id}
                       className="border-b border-white/5 hover:bg-white/10 transition-colors cursor-pointer"
-                      onClick={() => router.push(`/admin/spaces/live/${entry.space.id}`)}
+                      onClick={() =>
+                        router.push(`/admin/spaces/live/${entry.space.id}`)
+                      }
                     >
                       <td className="px-4 py-4">
-                        <div className="font-semibold text-white">{entry.space.title}</div>
-                        <div className="text-xs text-white/60">ID: {entry.space.id}</div>
+                        <div className="font-semibold text-white">
+                          {entry.space.title}
+                        </div>
+                        <div className="text-xs text-white/60">
+                          ID: {entry.space.id}
+                        </div>
                       </td>
                       <td className="px-4 py-4">
-                        {[entry.space.city, entry.space.state].filter(Boolean).join(', ') || '—'}
+                        {[entry.space.city, entry.space.state]
+                          .filter(Boolean)
+                          .join(", ") || "—"}
                       </td>
                       <td className="px-4 py-4">
-                        {new Intl.NumberFormat('en-AU', {
-                          style: 'currency',
+                        {new Intl.NumberFormat("en-AU", {
+                          style: "currency",
                           currency: entry.space.currency,
                           minimumFractionDigits: 0,
                         }).format(entry.space.hourlyRate)}
@@ -188,36 +232,45 @@ export default function AdminLiveSpacesPage() {
                       <td className="px-4 py-4">
                         {entry.provider ? (
                           <div>
-                            <div className="font-medium text-white">{entry.provider.fullName}</div>
-                            <div className="text-xs text-white/60">{entry.provider.email}</div>
+                            <div className="font-medium text-white">
+                              {entry.provider.fullName}
+                            </div>
+                            <div className="text-xs text-white/60">
+                              {entry.provider.email}
+                            </div>
                           </div>
                         ) : (
-                          '—'
+                          "—"
                         )}
                       </td>
                       <td className="px-4 py-4">
                         <span
-                          className="px-3 py-1 rounded-full text-xs font-semibold"
+                          className="inline-flex items-center justify-center
+             px-4 py-1.5 min-w-[80px]
+             rounded-full text-xs font-semibold capitalize"
                           style={{
                             backgroundColor:
-                              entry.space.status === 'archived'
-                                ? 'rgba(239,68,68,0.2)'
+                              entry.space.status === "archived"
+                                ? "rgba(239, 68, 68, 0.18)"
                                 : entry.space.isActive
-                                  ? 'rgba(34,197,94,0.2)'
-                                  : 'rgba(148,163,184,0.2)',
+                                ? "rgba(34, 197, 94, 0.18)"
+                                : "rgba(148, 163, 184, 0.18)",
                             color:
-                              entry.space.status === 'archived'
-                                ? '#fca5a5'
+                              entry.space.status === "archived"
+                                ? "#fca5a5"
                                 : entry.space.isActive
-                                  ? '#86efac'
-                                  : '#cbd5f5',
+                                ? "#86efac"
+                                : "#cbd5f5",
+                            border: "1px solid rgba(255,255,255,0.15)",
                           }}
                         >
                           {entry.space.status}
                         </span>
                       </td>
                       <td className="px-4 py-4 text-xs text-white/70">
-                        {new Date(entry.space.updatedAt).toLocaleString('en-AU')}
+                        {new Date(entry.space.updatedAt).toLocaleString(
+                          "en-AU"
+                        )}
                       </td>
                       <td className="px-4 py-4">
                         <div className="flex flex-wrap justify-end gap-2">
@@ -234,9 +287,13 @@ export default function AdminLiveSpacesPage() {
                             }}
                             disabled={quickAction.isPending}
                           >
-                            {quickAction.isPending ? 'Updating...' : entry.space.isActive ? 'Deactivate' : 'Activate'}
+                            {quickAction.isPending
+                              ? "Updating..."
+                              : entry.space.isActive
+                              ? "Deactivate"
+                              : "Activate"}
                           </Button>
-                          {entry.space.status === 'archived' ? (
+                          {entry.space.status === "archived" ? (
                             <Button
                               type="button"
                               variant="outline"
@@ -245,7 +302,7 @@ export default function AdminLiveSpacesPage() {
                                 e.stopPropagation();
                                 quickAction.mutate({
                                   spaceId: entry.space.id,
-                                  payload: { status: 'approved' },
+                                  payload: { status: "approved" },
                                 });
                               }}
                               disabled={quickAction.isPending}
@@ -261,7 +318,10 @@ export default function AdminLiveSpacesPage() {
                                 e.stopPropagation();
                                 quickAction.mutate({
                                   spaceId: entry.space.id,
-                                  payload: { status: 'archived', isActive: false },
+                                  payload: {
+                                    status: "archived",
+                                    isActive: false,
+                                  },
                                 });
                               }}
                               disabled={quickAction.isPending}
@@ -275,7 +335,9 @@ export default function AdminLiveSpacesPage() {
                             size="sm"
                             onClick={(e) => {
                               e.stopPropagation();
-                              router.push(`/admin/spaces/live/${entry.space.id}`);
+                              router.push(
+                                `/admin/spaces/live/${entry.space.id}`
+                              );
                             }}
                           >
                             Edit
@@ -294,7 +356,7 @@ export default function AdminLiveSpacesPage() {
           <div>
             Page {pagination?.page ?? 1} of {pagination?.totalPages ?? 1}
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-4">
             <Button
               type="button"
               variant="outline"
@@ -302,7 +364,10 @@ export default function AdminLiveSpacesPage() {
               onClick={() => {
                 if (!pagination) return;
                 const prevPage = Math.max(pagination.page - 1, 1);
-                const nextQuery = buildAdminLiveQuery({ ...parsed, page: prevPage });
+                const nextQuery = buildAdminLiveQuery({
+                  ...parsed,
+                  page: prevPage,
+                });
                 router.push(`/admin/spaces/live${nextQuery}`);
               }}
             >
@@ -311,11 +376,19 @@ export default function AdminLiveSpacesPage() {
             <Button
               type="button"
               variant="outline"
-              disabled={!pagination || pagination.page >= (pagination.totalPages || 1)}
+              disabled={
+                !pagination || pagination.page >= (pagination.totalPages || 1)
+              }
               onClick={() => {
                 if (!pagination) return;
-                const nextPage = Math.min(pagination.page + 1, pagination.totalPages);
-                const nextQuery = buildAdminLiveQuery({ ...parsed, page: nextPage });
+                const nextPage = Math.min(
+                  pagination.page + 1,
+                  pagination.totalPages
+                );
+                const nextQuery = buildAdminLiveQuery({
+                  ...parsed,
+                  page: nextPage,
+                });
                 router.push(`/admin/spaces/live${nextQuery}`);
               }}
             >
@@ -327,4 +400,3 @@ export default function AdminLiveSpacesPage() {
     </AuthGuard>
   );
 }
-
