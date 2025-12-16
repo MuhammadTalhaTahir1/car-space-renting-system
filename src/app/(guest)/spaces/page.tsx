@@ -234,8 +234,8 @@ export default function PublicSpacesPage() {
                   <select
                     value={formState.day}
                     onChange={(e) => setFormState((prev) => ({ ...prev, day: e.target.value }))}
-                    disabled={formState.availabilityType !== 'custom'}
-                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-40"
+                    // disabled={formState.availabilityType !== 'custom'}
+                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
                   >
                     <option value="" className="bg-slate-900">
                       Any
@@ -253,8 +253,8 @@ export default function PublicSpacesPage() {
                     type="time"
                     value={formState.startTime}
                     onChange={(e) => setFormState((prev) => ({ ...prev, startTime: e.target.value }))}
-                    disabled={formState.availabilityType !== 'custom'}
-                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-40"
+                    // disabled={formState.availabilityType !== 'custom'}
+                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
                   />
                 </div>
                 <div>
@@ -263,8 +263,8 @@ export default function PublicSpacesPage() {
                     type="time"
                     value={formState.endTime}
                     onChange={(e) => setFormState((prev) => ({ ...prev, endTime: e.target.value }))}
-                    disabled={formState.availabilityType !== 'custom'}
-                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 disabled:opacity-40"
+                    // disabled={formState.availabilityType !== 'custom'}
+                    className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 "
                   />
                 </div>
               </div>
